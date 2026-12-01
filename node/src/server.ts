@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
@@ -34,6 +34,7 @@ if (!d) {
   process.exit(1);
 }
 const ctx = makeCtx(d);
+mkdirSync(resolve(ROOT, ".ach"), { recursive: true });
 const node = new ClearingNode(ctx, resolve(ROOT, `.ach/${network}-book.json`));
 const eco = new Economy(node, d.agents);
 const demo = new Demo(node, eco);

@@ -46,6 +46,13 @@ export function deploymentPath(network: NetworkName): string {
 }
 
 export function loadDeployment(network: NetworkName): Deployment | null {
+  // On a host without a disk (Railway, Fly…) the deployment arrives as a secret: base64 of .ach/<network>.json.
+  const fromEnv = process.env.ACH_DEPLOYMENT;
+  if (fromEnv) {
+    const d = JSON.parse(Buffer.from(fromEnv, "base64").toString("utf8")) as Deployment;
+    if (d.network !== network) throw new Error(`ACH_DEPLOYMENT is for ${d.network}, but ACH_NETWORK is ${network}`);
+    return d;
+  }
   const p = deploymentPath(network);
   if (!existsSync(p)) return null;
   return JSON.parse(readFileSync(p, "utf8")) as Deployment;
