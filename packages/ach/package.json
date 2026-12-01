@@ -1,0 +1,22 @@
+{
+  "name": "@ach/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Aevum Clearing House SDK: vouchers, EIP-712 types, ABIs and an x402 `ach-deferred` client.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "peerDependencies": {
+    "viem": "^2.58.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.0",
+    "viem": "^2.58.0"
+  }
+}

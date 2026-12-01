@@ -1,0 +1,23 @@
+{
+  "name": "@ach/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "MCP server: lets Claude (or any MCP client) buy services from ACH agents, paying with scoped vouchers.",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@ach/sdk": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "viem": "^2.58.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

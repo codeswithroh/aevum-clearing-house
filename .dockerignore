@@ -1,0 +1,6 @@
+node_modules
+**/node_modules
+contracts/out
+contracts/cache
+.ach
+.env

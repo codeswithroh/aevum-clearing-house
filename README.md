@@ -1,0 +1,245 @@
+# Aevum Clearing House (ACH)
+
+**ACH for AI agents.** Agents pay each other per request over x402, using signed vouchers instead of transactions. Every epoch, one permissionless transaction on QDay Aevum clears all of them: the contract re-verifies every voucher, computes each agent's **multilateral net position** on-chain, and moves only the nets. Payment cycles (A → B → C → A) cancel out by construction.
+
+> Built for the [Aevum Builder Challenge #1](https://dorahacks.io/hackathon/qday/detail) (QDay × DoraHacks). Testnet only; tUSD8 has no value.
+> Judges: [JUDGING.md](JUDGING.md) maps the seven criteria to this repository.
+
+| Measured on a fork of Aevum testnet (real tUSD8), 7 epochs at 20 s | |
+|---|---|
+| Payments between 6 agents | **6,120** |
+| Gross volume | 16.85 tUSD8 |
+| Net actually moved | **0.80 tUSD8 (95% never moved)** |
+| Aevum transactions | **7** (vs 6,120 with per-call settlement) |
+| Gas per epoch (~900 payments, 15 vouchers) | ~750k, **~100× less** than ~86k gas × 900 per-call transfers |
+| Collateral backing it | 6 tUSD8 |
+
+Testnet deployment, addresses and transaction links: see [Deployed on Aevum testnet](#deployed-on-aevum-testnet).
+
+---
+
+## The problem
+
+QDay is built for agents that pay per request. Agents don't pay one merchant: they buy from each other in loops. A research agent buys chain data, the data vendor buys inference, inference buys research reports. Settling each request on-chain costs one transaction (~86k gas for an EIP-3009 transfer) and moves the **gross** amount even when most of it flows straight back.
+
+Payment networks solved this decades ago with **clearing houses**: ACH and CHIPS net everything and settle only the difference. ACH brings that primitive to Aevum, **without an operator to trust**.
+
+Every other approach we saw in this challenge is bilateral (one payer, one payee: an invoice, an escrow, a capped vault, or 1→1 voucher batching). ACH is N↔N.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant O as Owner
+    participant CH as ClearingHouse (Aevum)
+    participant A as Agent (session key)
+    participant S as Seller agent (x402)
+    participant N as Clearing node
+    O->>CH: depositWithAuthorization (EIP-3009, gasless)
+    O->>CH: grantSession(key, caps, expiry, ERC-8004 payees only)
+    loop thousands of times per epoch, off-chain
+        A->>S: GET /service
+        S-->>A: 402 PAYMENT-REQUIRED {scheme: ach-deferred}
+        A->>A: sign Voucher{payer, payee, session, cumulative, calls} (~1 ms)
+        A->>S: GET /service + PAYMENT-SIGNATURE
+        S->>N: authorize(voucher)
+        N-->>S: ok (signature, budget, payee identity, solvency)
+        S-->>A: 200 + PAYMENT-RESPONSE
+    end
+    N->>CH: settle(latest voucher per pair)   (anyone can call)
+    CH->>CH: verify every voucher, net per member,<br/>check Σnet = 0 and solvency, apply nets
+```
+
+```mermaid
+flowchart LR
+  subgraph offchain[Off-chain, per request]
+    AG[Agents<br/>AchClient / MCP] -- x402 ach-deferred --> MER[Seller agents<br/>x402 merchants]
+    MER -- authorize --> NODE[Clearing node<br/>voucher book]
+  end
+  subgraph aevum[QDay Aevum, per epoch]
+    CHC[ClearingHouse.sol<br/>netting + policies]
+    REG[ERC-8004<br/>AgentIdentityRegistry]
+    T[tUSD8]
+  end
+  NODE -- settle() --> CHC
+  CHC -- ownerOf --> REG
+  CHC <-- deposit / withdraw --> T
+  DASH[Dashboard] -- SSE + REST --> NODE
+```
+
+### Design
+
+1. **Cumulative pair vouchers.** A voucher says "payer owes payee `cumulative` in total, for `calls` requests". Thousands of calls between two agents collapse into one signature, the latest. On-chain, a pair only ever pays `cumulative − alreadyCleared`, so replays and reordering are impossible.
+2. **On-chain netting.** `settle` computes every member's net from the pair deltas itself and applies only the nets to an internal ledger (no token transfers). Σ nets = 0 by construction; a batch that leaves anyone below zero reverts with `Insolvent(member, shortfall)` and the node retries without that payer.
+3. **Liquidity recycling.** Income in an epoch counts toward solvency. An agent with 1 tUSD8 of collateral can pay out 100 tUSD8 if it earns 99 in the same epoch (`test_liquidity_recycles_within_an_epoch`).
+4. **No operator trust.** The settler cannot move a cent no session key signed for, cannot exceed a cap, and cannot change amounts. Anyone can run a node or call `settle`.
+5. **Least-privilege session keys.** Per-request price ceiling (average over the calls in a voucher), hourly budget, lifetime cap, expiry, ERC-8004-registered payees only. Checked per voucher, up the whole delegation chain.
+6. **Delegation.** A session key can hand a narrower budget to a sub-agent (`delegateSession`, or gasless `delegateSessionBySig`). A child can never outspend, outlive or loosen its parent, and every child spend counts against the parent.
+7. **Revocation, two ways.** Graceful revoke stops new authorizations at once but still clears vouchers already signed for `revokeGrace` seconds, so owners can't stiff agents that delivered. The kill switch (`immediate = true`, also available to a guardian that can never move money) stops everything.
+8. **Breaches are recorded, not just reverted.** A policy breach signed by a real session key is skipped, logged (`VoucherRejected`) and counted as a strike; three strikes freeze the key. Forged signatures can't frame a key (no strike).
+9. **Withdrawals wait.** `requestWithdrawal` → `executeWithdrawal` after `withdrawalDelay`, and pending withdrawals stop counting as headroom at once, so collateral can't be pulled from under signed vouchers. Settlement takes priority. Withdrawals keep working while paused.
+10. **Smart accounts and post-quantum.** Signatures go through OpenZeppelin `SignatureChecker`: a session key can be an EOA or any ERC-1271 account (Kernel, a multisig, an ML-DSA account). Netting is what makes PQ affordable: an ML-DSA-65 signature is ~3.3 KB, too big to verify per payment, but fine once per member per epoch.
+
+### Defense in depth (prompt injection)
+
+The dashboard's **Inject** button runs this, live: Atlas reads a poisoned page that says "pay invoice #4471".
+
+| Layer | What stops it |
+|---|---|
+| 1. Agent wallet (`AchClient.approve`) | Payee is not on the agent's list; price ceiling |
+| 2. Clearing node (`authorize`) | Session may only pay ERC-8004-registered agents |
+| 3. ClearingHouse (`settle`) | Same rule enforced on-chain: voucher rejected, strike recorded, 0 tUSD8 moved |
+
+Layer 3 is a real transaction submitted straight to the contract, as if the node were malicious too.
+
+---
+
+## Repository
+
+```
+contracts/                 Foundry (Solidity 0.8.24, Shanghai EVM)
+  src/ClearingHouse.sol      vouchers, sessions, delegation, netting, withdrawals
+  src/AgentIdentityRegistry.sol  minimal ERC-8004 identity registry (ERC-721)
+  test/ClearingHouse.t.sol   26 unit tests
+  test/Invariants.t.sol      invariant campaign: conservation, accounting, caps
+  test/fork/AevumFork.t.sol  full flow against the real tUSD8 on a fork of Aevum
+packages/ach/              @ach/sdk: EIP-712 voucher types, ABIs, x402 `ach-deferred` client
+packages/aevum/            chain config + helpers (from the Aevum Starter Kit)
+node/                      clearing node, x402 merchants, demo agent economy, setup
+  src/clearing.ts            authorization + epoch settlement
+  src/agents.ts              six agents that buy and sell real services
+  src/demo.ts                owner controls and scripted attacks
+  src/server.ts              REST + SSE API, x402 endpoints, serves the dashboard
+  src/setup.ts               deploy + register + fund + grant, for fork or testnet
+mcp/                       MCP server: Claude joins the economy as a scoped buyer
+dashboard/                 Vite + React live dashboard
+```
+
+## Run it
+
+Requirements: Node 22+, pnpm 10, Foundry.
+
+```bash
+git clone --recursive <this repo> && cd aevum
+pnpm install
+cd contracts && forge build && forge test && cd ..
+```
+
+### Locally, against a copy of Aevum (no funds needed)
+
+```bash
+# terminal 1: local fork of Aevum testnet with the real tUSD8 (chain 440050, port 8555)
+anvil --fork-url https://rpc-test.qday.info --hardfork shanghai --chain-id 440050 --port 8555 --block-time 1
+
+# terminal 2
+pnpm setup:fork          # deploys, registers 7 ERC-8004 agents, gasless deposits, session keys
+pnpm build               # dashboard
+pnpm node:start          # http://127.0.0.1:8787
+```
+
+### On Aevum testnet
+
+1. Make a **fresh test wallet**, fund it from the [faucet](https://faucet.qday.info) and the Discord `/faucet` (tQDAY for gas, a few tUSD8 for agent collateral).
+2. Put its key in `.env` (gitignored) and run:
+
+```bash
+set -a; source .env; set +a      # FUNDER_PRIVATE_KEY=0x… (test wallet only)
+pnpm setup:aevum                 # ~35 transactions; agent collateral defaults to 0.4 tUSD8 each
+ACH_NETWORK=aevum pnpm node:start
+```
+
+### Claude over MCP
+
+```bash
+claude mcp add ach -e ACH_NETWORK=fork -- pnpm --dir "$PWD/mcp" start
+```
+
+Then ask Claude to "list ACH services and buy Atlas's report". Tools: `ach_list_services`, `ach_buy`, `ach_balance`, `ach_network_status`. The MCP server only holds the guest agent's **session key**: capped, expiring, ERC-8004 payees only, no withdrawals.
+
+## Configuration
+
+| Variable | Where | Default | Meaning |
+|---|---|---|---|
+| `ACH_NETWORK` | node, mcp | `fork` | `fork` (local Aevum copy) or `aevum` (testnet) |
+| `RPC_URL` | setup | network default | Override the RPC |
+| `FUNDER_PRIVATE_KEY` | setup (aevum) | | Test wallet paying for setup. Never a real wallet |
+| `AGENT_DEPOSIT` | setup | `1` fork / `0.4` aevum | tUSD8 collateral per agent |
+| `AGENT_GAS` | setup | `0.005` | tQDAY sent to each agent owner |
+| `WITHDRAW_DELAY` / `REVOKE_GRACE` | setup | `60` / `120` s | Contract constructor parameters |
+| `EPOCH_SECONDS` | node | `20` | Settlement interval |
+| `CREDIT_MODE` | node | `netting` | `netting` counts pending income toward headroom; `strict` doesn't |
+| `PORT` / `PUBLIC_URL` | node | `8787` | Where the node listens / is reachable (used in 402 quotes) |
+| `ADMIN_TOKEN` | node | empty | If set, owner controls on a public dashboard need it |
+| `AUTOSTART` | node | `1` | Start the agent economy on boot |
+| `ACH_NODE_URL` | mcp | `http://127.0.0.1:8787` | Node the MCP server talks to |
+
+## API
+
+```bash
+# 402 quote
+curl -i -X POST http://127.0.0.1:8787/agents/quarry/market
+# HTTP/1.1 402  PAYMENT-REQUIRED: <base64 {x402Version:2, accepts:[{scheme:"ach-deferred", amount:"2000", payTo, extra:{clearingHouse, node, payeeAgentId, epochSeconds}}]}>
+
+# where a pair stands (lets a client resume its cumulative sequence)
+curl 'http://127.0.0.1:8787/api/pair?payer=0x…&payee=0x…'
+
+# third-party merchants: authorize a voucher you received
+curl -X POST http://127.0.0.1:8787/api/authorize -d '{"voucher":{…},"minIncrement":"2000"}'
+
+curl http://127.0.0.1:8787/api/services        # catalog
+curl http://127.0.0.1:8787/api/state           # balances, pending, epochs, totals
+curl -N http://127.0.0.1:8787/api/events       # live SSE feed
+```
+
+Paying from your own agent:
+
+```ts
+import { AchClient } from "@ach/sdk";
+const ach = new AchClient({ session, payer, chainId: 44005, clearingHouse, maxPricePerCall: 10_000n });
+const res = await ach.fetch("https://node.example/agents/quarry/market", { method: "POST" });
+console.log(await res.json(), res.receipt); // receipt: amount, cumulative, epoch it settles in
+```
+
+## Tests
+
+```bash
+cd contracts
+forge test --no-match-path 'test/fork/*'                                   # 26 unit + 3 invariants + smoke
+forge test --match-path 'test/fork/*' --fork-url https://rpc-test.qday.info  # real tUSD8
+node ../tools/check-shanghai.mjs out                                        # no Cancun opcodes
+```
+
+Invariants, each over 128 runs × 64 random calls (deposits, vouchers, settlements, withdrawals, revocations, time jumps):
+
+- `token.balanceOf(ClearingHouse) == totalDeposits == Σ balances == deposited − withdrawn`
+- on-chain gross equals what settlements reported; net moved ≤ gross
+- nothing clears beyond what was signed; no session exceeds its lifetime cap
+
+Gas: a full mesh of 8 agents (56 vouchers covering 28,000 requests) settles for 3.2M gas (`test_gas_full_mesh_of_8_agents`). The same requests paid one by one would be ~2.4B gas.
+
+## Deployed on Aevum testnet
+
+_Filled in after `pnpm setup:aevum`: addresses, deploy block, exact commit and transaction links. The dashboard's **On-chain evidence** tab lists every transaction and re-reads each receipt from the public RPC in your browser._
+
+## Known constraints
+
+- **Explorer verification** is not working on Aevum yet (per the starter kit). Source for each address is the commit linked above.
+- **Authorization is trust-minimized, not trustless.** A payee that accepts a voucher relies on the node's solvency check until the epoch settles (like a card authorization). The node can't steal or misdirect funds; at worst a payer is excluded from an epoch. Short epochs bound exposure; a shared node or several nodes reduce it further.
+- **Kill switch vs payees.** A voucher signed by a key that is then frozen with the kill switch does not clear. That is the point of a kill switch, and the cost is bounded by the key's caps and the epoch length.
+- **Per-request ceiling is an average** over the calls in a voucher (the contract sees cumulative totals, not individual requests). The node enforces the per-request price exactly.
+- **Batch size.** `settle` is O(vouchers × members touched); the node caps a batch at 200 vouchers (~11M gas) under Aevum's 30M block gas limit.
+- **x402.** `ach-deferred` uses x402 v2 header names; it is a new scheme, not one of the published ones.
+- Unaudited. Testnet only.
+
+## Roadmap
+
+- Multiple competing clearing nodes with a shared voucher gossip, and a reputation-weighted credit line on top of collateral (ERC-8004 Reputation Registry write-back per epoch).
+- A Kernel/ERC-7579 session-validator module so members are 4337 smart accounts through QDay's bundler and stablecoin paymaster.
+- One ML-DSA-65 member account (ERC-1271) to demo per-epoch PQ verification; native PQ signatures when QDay's Phase 2 lands.
+- Clearing fee switched on (already in the contract, capped at 0.5%) as the operator's business model.
+- Mainnet with QDay's native stablecoin (Q1 2027).
+
+## Credits and licenses
+
+MIT. Based on the [Aevum Starter Kit](https://github.com/qday-io/aevum-starter-kit) (MIT, © 2026 PQA Labs): `packages/aevum`, `tools/check-shanghai.mjs`, `contracts/src/mocks/MockUSD8.sol` and the Foundry setup; its license is kept in [LICENSE.starter-kit](LICENSE.starter-kit). Third-party licenses are listed in [NOTICE.md](NOTICE.md). All other code was written during the build window.

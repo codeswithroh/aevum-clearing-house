@@ -1,0 +1,25 @@
+{
+  "name": "@ach/node",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "ACH clearing node: voucher authorization, epoch settlement, x402 merchants and the demo agent economy.",
+  "scripts": {
+    "bootstrap": "tsx src/setup.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@ach/sdk": "workspace:*",
+    "@aevum-kit/aevum": "workspace:*",
+    "@hono/node-server": "^1.19.0",
+    "hono": "^4.10.0",
+    "viem": "^2.58.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}
