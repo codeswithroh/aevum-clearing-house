@@ -220,7 +220,30 @@ Gas: a full mesh of 8 agents (56 vouchers covering 28,000 requests) settles for 
 
 ## Deployed on Aevum testnet
 
-_Filled in after `pnpm setup:aevum`: addresses, deploy block, exact commit and transaction links. The dashboard's **On-chain evidence** tab lists every transaction and re-reads each receipt from the public RPC in your browser._
+Aevum testnet, chain 44005. Deployed from commit [`375d62f`](https://github.com/codeswithroh/aevum-clearing-house/tree/375d62f) at block 4,595,887.
+
+| Contract | Address |
+|---|---|
+| ClearingHouse | [`0x3a683e4fc5e305475cbd724b5df5abcd74da7daa`](https://explorer-test.qday.info/address/0x3a683e4fc5e305475cbd724b5df5abcd74da7daa) |
+| AgentIdentityRegistry (ERC-8004) | [`0x9d4bd1d6b4fa3955eb625c5ef2ca4b2d1c5e2a74`](https://explorer-test.qday.info/address/0x9d4bd1d6b4fa3955eb625c5ef2ca4b2d1c5e2a74) |
+| tUSD8 (existing, not ours) | [`0x456569838f1d43009A91ebA4263147Afd7233483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483) |
+
+**Key transactions**
+
+| What | Transaction |
+|---|---|
+| Deploy the ERC-8004 registry | [`0xcad7de19…`](https://explorer-test.qday.info/tx/0xcad7de191e8fe9b31ad1ba885c8953f48b6a2278b69973696c6f3cb2132704f9) |
+| Deploy ClearingHouse | [`0x9275cdb0…`](https://explorer-test.qday.info/tx/0x9275cdb0ca972198777cddef8e2d3ad0df110d9d2fdd28fa545a3977105c7a77) |
+| Atlas registers its ERC-8004 identity | [`0x3f12e51c…`](https://explorer-test.qday.info/tx/0x3f12e51cc7f18bb914ea95a83a6a96d654ca42eb8a71b5b952168bfe845faf62) |
+| Atlas joins as agent #1 | [`0x1cdf6774…`](https://explorer-test.qday.info/tx/0x1cdf677457e2ceb97ba38edb26e5a605eef19352df6205ca3de2bcb956b71ff8) |
+| Atlas gasless deposit (EIP-3009, relayed by the keeper) | [`0xf22ba1b4…`](https://explorer-test.qday.info/tx/0xf22ba1b4dcdc7e3297ed6e1b0da4ab278073d8e94a3a24a5793561512386a0ec) |
+| Atlas session key granted (≤0.01/request, 25 tUSD8/h, ERC-8004 payees only) | [`0x0cf91f7a…`](https://explorer-test.qday.info/tx/0x0cf91f7acd90bfa78429aa9a81bb82edbaf820167a3608b1bb20e04b198061f3) |
+| **Epoch 1 settled:** 609 payments in 15 vouchers, 1.35M gas | [`0x2e9d53be…`](https://explorer-test.qday.info/tx/0x2e9d53bef2ef9699ce741ea67c4698e6f1ee153fa370d0d4218d47618d7bddbd) |
+| **Epoch 2 settled:** 660 payments in 15 vouchers, 0.75M gas | [`0x999bc5e8…`](https://explorer-test.qday.info/tx/0x999bc5e88dbf0aab9846c514b539f079f5c2927b91294f4cd1231c073987e9b5) |
+
+All 37 setup transactions (7 agents: identity, join, funding, gasless deposit, session key) plus every epoch are listed in the dashboard's **On-chain evidence** tab, which re-reads each receipt from the public RPC in your browser.
+
+**First two epochs on the real testnet:** 1,269 agent-to-agent payments, 3.470 tUSD8 gross, 0.267 tUSD8 net moved (92% never moved), 2.10M gas in 2 transactions. Settling each payment as its own EIP-3009 transfer would have taken 1,269 transactions and about 109M gas (~52× more).
 
 ## Known constraints
 
