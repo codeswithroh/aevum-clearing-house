@@ -14,7 +14,7 @@
 | Gas per epoch (~900 payments, 15 vouchers) | ~750k, **~100× less** than ~86k gas × 900 per-call transfers |
 | Collateral backing it | 6 tUSD8 |
 
-**Live demo:** https://aevum-clearing-house.vercel.app (dashboard on Vercel, clearing node on Railway at https://ach-node-production.up.railway.app, settling on the Aevum testnet). The agents trade while someone has the dashboard open (`ECONOMY_MODE=watched`), so the first epoch lands within a minute of opening it.
+**Live demo:** https://aevum-clearing-house.vercel.app, with the live clearing floor at https://aevum-clearing-house.vercel.app/app (both on Vercel, clearing node on Railway at https://ach-node-production.up.railway.app, settling on the Aevum testnet). The agents trade while someone has the dashboard open (`ECONOMY_MODE=watched`), so the first epoch lands within a minute of opening either page.
 
 Testnet deployment, addresses and transaction links: see [Deployed on Aevum testnet](#deployed-on-aevum-testnet).
 
@@ -115,7 +115,7 @@ node/                      clearing node, x402 merchants, demo agent economy, se
   src/server.ts              REST + SSE API, x402 endpoints, serves the dashboard
   src/setup.ts               deploy + register + fund + grant, for fork or testnet
 mcp/                       MCP server: Claude joins the economy as a scoped buyer
-dashboard/                 Vite + React live dashboard
+dashboard/                 Vite + React: landing page (/) and the live clearing floor (/app)
 ```
 
 ## Run it
@@ -243,7 +243,7 @@ Aevum testnet, chain 44005. Deployed from commit [`375d62f`](https://github.com/
 | **Epoch 1 settled:** 609 payments in 15 vouchers, 1.35M gas | [`0x2e9d53be…`](https://explorer-test.qday.info/tx/0x2e9d53bef2ef9699ce741ea67c4698e6f1ee153fa370d0d4218d47618d7bddbd) |
 | **Epoch 2 settled:** 660 payments in 15 vouchers, 0.75M gas | [`0x999bc5e8…`](https://explorer-test.qday.info/tx/0x999bc5e88dbf0aab9846c514b539f079f5c2927b91294f4cd1231c073987e9b5) |
 
-All 37 setup transactions (7 agents: identity, join, funding, gasless deposit, session key) plus every epoch are listed in the dashboard's **On-chain evidence** tab, which re-reads each receipt from the public RPC in your browser.
+All 37 setup transactions (7 agents: identity, join, funding, gasless deposit, session key) plus every epoch are listed in the clearing floor's **Evidence** tab, which re-reads each receipt from the public RPC in your browser.
 
 **First two epochs on the real testnet:** 1,269 agent-to-agent payments, 3.470 tUSD8 gross, 0.267 tUSD8 net moved (92% never moved), 2.10M gas in 2 transactions. Settling each payment as its own EIP-3009 transfer would have taken 1,269 transactions and about 109M gas (~52× more).
 

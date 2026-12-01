@@ -374,6 +374,8 @@ app.post("/api/demo/delegate", (c) => admin(c, () => demo.delegate()));
 
 const dist = resolve(ROOT, "dashboard/dist");
 if (existsSync(dist)) {
+  // Two pages: the landing page at / and the live clearing floor at /app.
+  app.get("/app", (c) => c.html(readFileSync(resolve(dist, "app.html"), "utf8")));
   app.use("/*", serveStatic({ root: dist }));
   app.get("*", (c) => c.html(readFileSync(resolve(dist, "index.html"), "utf8")));
 } else {

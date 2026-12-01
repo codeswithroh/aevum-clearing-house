@@ -3,5 +3,12 @@
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile --filter dashboard",
   "buildCommand": "pnpm --filter dashboard build",
-  "outputDirectory": "dashboard/dist"
+  "outputDirectory": "dashboard/dist",
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/app",
+      "destination": "/app.html"
+    }
+  ]
 }
