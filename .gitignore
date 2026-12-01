@@ -20,3 +20,7 @@ contracts/broadcast/
 .ach/
 dist/
 .gstack/
+
+# private strategy notes
+IDEA.md
+.vercel/

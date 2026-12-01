@@ -93,8 +93,12 @@ export type FeedEvent =
   | { type: "onchain"; at: number; label: string; txHash: string; detail?: string }
   | { type: "notice"; at: number; level: "info" | "warn" | "attack"; message: string };
 
+/** Where the clearing node lives. Empty = same origin (the node serves this page). Set VITE_NODE_URL for a static host like Vercel. */
+export const NODE_URL = ((import.meta.env.VITE_NODE_URL as string | undefined) ?? "").replace(/\/$/, "");
+export const nodeUrl = (path: string) => NODE_URL + path;
+
 export async function getJSON<T>(path: string): Promise<T> {
-  const r = await fetch(path);
+  const r = await fetch(nodeUrl(path));
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return (await r.json()) as T;
 }
@@ -116,7 +120,7 @@ export function setAdminToken(t: string) {
 }
 
 export async function action(path: string): Promise<{ ok: boolean; data: unknown; error?: string }> {
-  const r = await fetch(path, { method: "POST", headers: { "x-admin-token": adminToken() } });
+  const r = await fetch(nodeUrl(path), { method: "POST", headers: { "x-admin-token": adminToken() } });
   const data = await r.json().catch(() => ({}));
   return { ok: r.ok, data, error: (data as { error?: string }).error };
 }
@@ -149,7 +153,7 @@ export function useEvents(onEvent: (e: FeedEvent) => void) {
   cb.current = onEvent;
   const [connected, setConnected] = useState(false);
   useEffect(() => {
-    const es = new EventSource("/api/events");
+    const es = new EventSource(nodeUrl("/api/events"));
     es.onopen = () => setConnected(true);
     es.onerror = () => setConnected(false);
     es.onmessage = (m) => {

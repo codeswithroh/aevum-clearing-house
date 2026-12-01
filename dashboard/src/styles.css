@@ -549,3 +549,12 @@ tr:last-child td {
     justify-content: space-between;
   }
 }
+
+.boot-card {
+  max-width: 520px;
+  padding: 0 16px;
+  text-align: center;
+}
+.boot-card p {
+  margin: 0 0 8px;
+}

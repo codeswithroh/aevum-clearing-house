@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  NODE_URL,
   REASON_TEXT,
   action,
   adminToken,
@@ -34,8 +35,23 @@ export function App() {
     return () => void subs.current.delete(fn);
   }, []);
 
+  const [offline, setOffline] = useState(false);
   useEffect(() => {
-    getJSON<Config>("/api/config").then(setCfg).catch(() => setTimeout(() => location.reload(), 2000));
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const load = () =>
+      getJSON<Config>("/api/config")
+        .then((c) => alive && setCfg(c))
+        .catch(() => {
+          if (!alive) return;
+          setOffline(true);
+          timer = setTimeout(load, 3000);
+        });
+    load();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
   }, []);
   useEffect(() => {
     location.hash = tab;
@@ -47,7 +63,20 @@ export function App() {
     else setLog((l) => [e, ...l].slice(0, 80));
   });
 
-  if (!cfg) return <div className="boot">Connecting to the clearing node…</div>;
+  if (!cfg)
+    return (
+      <div className="boot">
+        <div className="boot-card">
+          <p>{offline ? "The clearing node is not reachable right now. Retrying every few seconds." : "Connecting to the clearing node…"}</p>
+          {offline && (
+            <p className="muted">
+              Node: <code>{NODE_URL || location.origin}</code>. The code and docs are on{" "}
+              <a href="https://github.com/codeswithroh/aevum-clearing-house">GitHub</a>.
+            </p>
+          )}
+        </div>
+      </div>
+    );
 
   return (
     <div className="app">
