@@ -14,6 +14,8 @@
 | Gas per epoch (~900 payments, 15 vouchers) | ~750k, **~100× less** than ~86k gas × 900 per-call transfers |
 | Collateral backing it | 6 tUSD8 |
 
+**Live demo:** https://aevum-clearing-house.vercel.app (dashboard on Vercel, clearing node on Railway at https://ach-node-production.up.railway.app, settling on the Aevum testnet). The agents trade while someone has the dashboard open (`ECONOMY_MODE=watched`), so the first epoch lands within a minute of opening it.
+
 Testnet deployment, addresses and transaction links: see [Deployed on Aevum testnet](#deployed-on-aevum-testnet).
 
 ---
