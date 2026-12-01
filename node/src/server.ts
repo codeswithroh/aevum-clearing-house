@@ -310,8 +310,25 @@ app.get("/api/state", (c) => {
   });
 });
 
+// ECONOMY_MODE=watched: agents trade only while someone has the dashboard open (plus a short grace
+// period), so a public node doesn't spend the keeper's gas on an empty room. An owner's Pause wins.
+const watched = process.env.ECONOMY_MODE === "watched";
+let viewers = 0;
+let ownerPaused = false;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+const viewerJoined = () => {
+  viewers++;
+  clearTimeout(idleTimer);
+  if (watched && !ownerPaused) eco.start();
+};
+const viewerLeft = () => {
+  viewers = Math.max(0, viewers - 1);
+  if (watched && viewers === 0) idleTimer = setTimeout(() => eco.stop(), 120_000);
+};
+
 app.get("/api/events", (c) =>
   streamSSE(c, async (stream) => {
+    viewerJoined();
     for (const e of bus.recent().slice(-60)) await stream.writeSSE({ data: JSON.stringify(e) });
     const onEvent = (e: unknown) => void stream.writeSSE({ data: JSON.stringify(e) }).catch(() => undefined);
     bus.on("event", onEvent);
@@ -319,6 +336,7 @@ app.get("/api/events", (c) =>
     await new Promise<void>((resolveAbort) => stream.onAbort(() => resolveAbort()));
     clearInterval(ping);
     bus.off("event", onEvent);
+    viewerLeft();
   }),
 );
 
@@ -337,8 +355,8 @@ const admin = async (c: Context, fn: () => Promise<unknown>) => {
   }
 };
 
-app.post("/api/demo/start", (c) => admin(c, async () => eco.start()));
-app.post("/api/demo/stop", (c) => admin(c, async () => eco.stop()));
+app.post("/api/demo/start", (c) => admin(c, async () => ((ownerPaused = false), eco.start())));
+app.post("/api/demo/stop", (c) => admin(c, async () => ((ownerPaused = true), eco.stop())));
 app.post("/api/demo/speed/:x", (c) =>
   admin(c, async () => {
     eco.speed = Math.min(8, Math.max(0.25, Number(c.req.param("x")) || 1));
@@ -363,7 +381,7 @@ if (existsSync(dist)) {
 }
 
 node.start();
-if (process.env.AUTOSTART !== "0") eco.start();
+if (!watched && process.env.AUTOSTART !== "0") eco.start();
 
 serve({ fetch: app.fetch, port: settings.port, hostname: process.env.HOST ?? "0.0.0.0" }, (info) => {
   console.log(`ACH node on ${network} (chain ${ctx.chain.id})`);
