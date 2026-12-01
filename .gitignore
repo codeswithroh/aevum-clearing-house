@@ -24,3 +24,6 @@ dist/
 # private strategy notes
 IDEA.md
 .vercel/
+
+# daily build agent (local notes, not part of the project)
+.agent/
