@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "agent/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Contracts (Foundry)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        working-directory: contracts
+        run: forge build --sizes
+      - name: Unit, guard and invariant tests
+        working-directory: contracts
+        run: forge test --no-match-path 'test/fork/*' -vv
+      - name: Gas snapshot unchanged
+        working-directory: contracts
+        run: forge snapshot --no-match-path 'test/fork/*' --no-match-test '^invariant_' --check
+      - name: Shanghai opcode check (Aevum has no Cancun opcodes)
+        run: node tools/check-shanghai.mjs contracts/out
+
+  typescript:
+    name: TypeScript (SDK, node, MCP, dashboard)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -s typecheck
+      - name: SDK and clearing node tests (vitest)
+        run: pnpm -s test
+      - name: Dashboard build
+        run: pnpm -s build

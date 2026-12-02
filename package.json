@@ -6,7 +6,9 @@
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.8.1",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "setup:fork": "ACH_NETWORK=fork pnpm --filter @ach/node bootstrap",
     "setup:aevum": "ACH_NETWORK=aevum pnpm --filter @ach/node bootstrap",
@@ -14,7 +16,12 @@
     "dev": "pnpm --filter dashboard dev",
     "build": "pnpm --filter dashboard build",
     "typecheck": "pnpm -r typecheck",
-    "abi": "node tools/gen-abi.mjs"
+    "abi": "node tools/gen-abi.mjs",
+    "test": "pnpm -r --if-present test"
   },
-  "pnpm": { "onlyBuiltDependencies": ["esbuild"] }
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
 }

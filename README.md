@@ -1,9 +1,11 @@
 # Aevum Clearing House (ACH)
 
+[![CI](https://github.com/codeswithroh/aevum-clearing-house/actions/workflows/ci.yml/badge.svg)](https://github.com/codeswithroh/aevum-clearing-house/actions/workflows/ci.yml)
+
 **ACH for AI agents.** Agents pay each other per request over x402, using signed vouchers instead of transactions. Every epoch, one permissionless transaction on QDay Aevum clears all of them: the contract re-verifies every voucher, computes each agent's **multilateral net position** on-chain, and moves only the nets. Payment cycles (A → B → C → A) cancel out by construction.
 
 > Built for the [Aevum Builder Challenge #1](https://dorahacks.io/hackathon/qday/detail) (QDay × DoraHacks). Testnet only; tUSD8 has no value.
-> Judges: [JUDGING.md](JUDGING.md) maps the seven criteria to this repository.
+> Judges: [JUDGING.md](JUDGING.md) maps the seven criteria to this repository. Threat model and static analysis: [SECURITY.md](SECURITY.md).
 
 | Measured on a fork of Aevum testnet (real tUSD8), 7 epochs at 20 s | |
 |---|---|
@@ -103,10 +105,12 @@ Layer 3 is a real transaction submitted straight to the contract, as if the node
 contracts/                 Foundry (Solidity 0.8.24, Shanghai EVM)
   src/ClearingHouse.sol      vouchers, sessions, delegation, netting, withdrawals
   src/AgentIdentityRegistry.sol  minimal ERC-8004 identity registry (ERC-721)
-  test/ClearingHouse.t.sol   26 unit tests
+  test/ClearingHouse.t.sol   26 behaviour tests
+  test/Guards.t.sol          18 tests: every revert path, the ERC-8004 registry
+  test/Digest.t.sol          EIP-712 digest pinned to the SDK and the live contract
   test/Invariants.t.sol      invariant campaign: conservation, accounting, caps
   test/fork/AevumFork.t.sol  full flow against the real tUSD8 on a fork of Aevum
-packages/ach/              @ach/sdk: EIP-712 voucher types, ABIs, x402 `ach-deferred` client
+packages/ach/              @ach/sdk: EIP-712 voucher types, ABIs, x402 `ach-deferred` client (26 vitest tests)
 packages/aevum/            chain config + helpers (from the Aevum Starter Kit)
 node/                      clearing node, x402 merchants, demo agent economy, setup
   src/clearing.ts            authorization + epoch settlement
@@ -114,6 +118,7 @@ node/                      clearing node, x402 merchants, demo agent economy, se
   src/demo.ts                owner controls and scripted attacks
   src/server.ts              REST + SSE API, x402 endpoints, serves the dashboard
   src/setup.ts               deploy + register + fund + grant, for fork or testnet
+  test/                      20 vitest tests against an in-memory ClearingHouse
 mcp/                       MCP server: Claude joins the economy as a scoped buyer
 dashboard/                 Vite + React: landing page (/) and the live clearing floor (/app)
 ```
@@ -205,20 +210,45 @@ console.log(await res.json(), res.receipt); // receipt: amount, cumulative, epoc
 
 ## Tests
 
+Every push runs [CI](.github/workflows/ci.yml): forge build and tests, a gas snapshot check, the Shanghai opcode check, typecheck, the vitest suites and the dashboard build.
+
+| Suite | Tests | What it covers |
+|---|---|---|
+| `contracts/test/ClearingHouse.t.sol` | 26 | Netting, cycles, liquidity recycling, caps, delegation, revoke vs kill switch, strikes, withdrawals, ERC-1271 session keys, fees, gas of a full mesh |
+| `contracts/test/Guards.t.sol` | 18 | Every revert path (bad params, wrong callers, depth limit, signed delegation, pause, withdrawals, lifetime cap, fee bounds) and the ERC-8004 registry |
+| `contracts/test/Digest.t.sol` | 1 | The EIP-712 voucher digest equals the one the SDK computes and the live contract returns |
+| `contracts/test/Invariants.t.sol` | 3 invariants + 1 | 128 runs × 64 random calls each (deposits, vouchers, settlements, withdrawals, revocations, time jumps) |
+| `contracts/test/fork/AevumFork.t.sol` | 1 | Full flow against the real tUSD8 on a fork of Aevum testnet |
+| `packages/ach/test` (vitest) | 26 | Voucher sign/recover, digest fixture from the live contract, JSON and x402 header encoding, `AchClient` payment flow, resync, concurrency, refusals (price ceiling, wrong clearing house, wrong network, approve hook) |
+| `node/test` (vitest) | 20 | Every `authorize` rule (signature, unknown session, stale, underpaid, per-request cap, unregistered payee, frozen/revoked/expired, period budget, delegated budgets, solvency with pending income), Σ nets = 0 over a random mesh, cycles net to zero, insolvent payers held for the next epoch, book persistence |
+
+**Coverage** (`forge coverage --no-match-path 'test/fork/*' --ir-minimum`):
+
+| Contract | Lines | Statements | Branches | Functions |
+|---|---|---|---|---|
+| `ClearingHouse.sol` | 98.4% (240/244) | 98.5% (318/323) | 98.3% (59/60) | 100% (34/34) |
+| `AgentIdentityRegistry.sol` | 100% (24/24) | 100% (25/25) | 100% (3/3) | 100% (8/8) |
+
+**Gas** is tracked in [`contracts/.gas-snapshot`](contracts/.gas-snapshot); CI fails if a change moves it.
+
 ```bash
+pnpm test                                                                   # vitest: SDK + clearing node
 cd contracts
-forge test --no-match-path 'test/fork/*'                                   # 26 unit + 3 invariants + smoke
-forge test --match-path 'test/fork/*' --fork-url https://rpc-test.qday.info  # real tUSD8
+forge test --no-match-path 'test/fork/*'                                    # 49 forge tests
+forge test --match-path 'test/fork/*' --fork-url https://rpc-test.qday.info # real tUSD8
+forge snapshot --no-match-path 'test/fork/*' --no-match-test '^invariant_' --check
 node ../tools/check-shanghai.mjs out                                        # no Cancun opcodes
 ```
 
-Invariants, each over 128 runs × 64 random calls (deposits, vouchers, settlements, withdrawals, revocations, time jumps):
+Invariants, each over 128 runs × 64 random calls:
 
 - `token.balanceOf(ClearingHouse) == totalDeposits == Σ balances == deposited − withdrawn`
 - on-chain gross equals what settlements reported; net moved ≤ gross
 - nothing clears beyond what was signed; no session exceeds its lifetime cap
 
 Gas: a full mesh of 8 agents (56 vouchers covering 28,000 requests) settles for 3.2M gas (`test_gas_full_mesh_of_8_agents`). The same requests paid one by one would be ~2.4B gas.
+
+Static analysis: Slither 0.11.6 reports 18 results on `contracts/src`, all triaged in [SECURITY.md](SECURITY.md#static-analysis) (false positives or accepted, none needing a code change).
 
 ## Deployed on Aevum testnet
 
