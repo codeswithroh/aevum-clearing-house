@@ -200,6 +200,16 @@ body {
   border-radius: 999px;
   font-family: var(--mono);
 }
+.fl-chip.warn {
+  color: #8a5a00;
+  background: #fff4dc;
+  border-color: #f3dca6;
+}
+.fl-clock.held .r-fill {
+  stroke: #d9a43a;
+  opacity: 0.5;
+}
+
 .fl-k {
   font-size: 13px;
   color: var(--muted);

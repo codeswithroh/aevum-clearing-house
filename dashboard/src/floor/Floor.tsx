@@ -314,14 +314,26 @@ function ClockCard({ cfg, state }: { cfg: Config; state: State | null }) {
     return () => clearInterval(id);
   }, []);
   const period = cfg.epochSeconds * 1000;
-  const left = state?.running ? Math.max(0, state.nextEpochAt - now) : period;
+  const held = !!state?.gasHeld;
+  const ticking = !!state?.running && !held;
+  const left = ticking ? Math.max(0, state!.nextEpochAt - now) : period;
   const k = 1 - left / period;
   const pending = (state?.pending ?? []).reduce((s, p) => s + Number(p.calls), 0);
   const pairs = state?.pending.length ?? 0;
   const R = 62;
   const C = 2 * Math.PI * R;
   return (
-    <Card className="fl-clock" title="Next settlement">
+    <Card
+      className={`fl-clock ${held ? "held" : ""}`}
+      title="Next settlement"
+      aside={
+        held ? (
+          <span className="fl-chip warn" title={`Keeper gas ${state?.keeperBalance ? (Number(state.keeperBalance) / 1e18).toFixed(3) : "?"} tQDAY. Payments still clear off-chain.`}>
+            Paused · low gas
+          </span>
+        ) : undefined
+      }
+    >
       <div className="fl-ring">
         <svg viewBox="0 0 160 160" aria-hidden>
           <circle cx="80" cy="80" r={R} className="r-track" />
@@ -332,8 +344,8 @@ function ClockCard({ cfg, state }: { cfg: Config; state: State | null }) {
           })}
         </svg>
         <div className="fl-ring-c">
-          <b className="mono">{state?.running ? Math.ceil(left / 1000) : "–"}</b>
-          <span>sec</span>
+          <b className="mono">{ticking ? Math.ceil(left / 1000) : "–"}</b>
+          <span>{held ? "held" : "sec"}</span>
         </div>
       </div>
       <div className="fl-funnel">

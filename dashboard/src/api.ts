@@ -62,6 +62,9 @@ export interface State {
   speed: number;
   nextEpochAt: number;
   onchainEpoch: number;
+  /** Settlement is held because the keeper's gas is below the node's floor. */
+  gasHeld?: boolean;
+  keeperBalance?: string | null;
   totals: { payments: string; gross: string; netMoved: string; gasUsed: string; vouchers: string; epochs: number };
   epochs: EpochRow[];
   agents: AgentState[];

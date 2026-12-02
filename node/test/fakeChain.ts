@@ -182,6 +182,9 @@ export class FakeChain {
     return logs;
   }
 
+  /** The keeper's native balance (wei) that the node's gas floor reads. */
+  keeperGas = 10n ** 18n;
+
   ctx(): Ctx {
     let pendingReceipt: unknown[] = [];
     const pub = {
@@ -189,6 +192,7 @@ export class FakeChain {
       getCode: async () => "0x" as Hex,
       verifyTypedData: async () => false,
       getGasPrice: async () => 1n,
+      getBalance: async () => this.keeperGas,
       simulateContract: async (p: { functionName: string; args: readonly unknown[] }) => {
         if (p.functionName !== "settle") throw new Error(`FakeChain: unexpected simulate ${p.functionName}`);
         this.simulateSettle(p.args[0] as { payer: Address }[]);

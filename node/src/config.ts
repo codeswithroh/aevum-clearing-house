@@ -79,4 +79,10 @@ export const settings = {
   /** Shared secret for owner actions on the dashboard (revoke, attacks) on a public deployment. */
   adminToken: process.env.ADMIN_TOKEN ?? "",
   maxVouchersPerTx: Number(process.env.MAX_VOUCHERS_PER_TX ?? 200),
+  /**
+   * Gas floor in wei. Below this keeper balance the node stops sending `settle` transactions and keeps
+   * accepting and netting vouchers (they are cumulative, so nothing is lost). Testnet gas has to last
+   * through judging and there is no faucet to refill it.
+   */
+  minKeeperGasWei: BigInt(Math.round(Number(process.env.MIN_KEEPER_GAS ?? 0.05) * 1e6)) * 10n ** 12n,
 };

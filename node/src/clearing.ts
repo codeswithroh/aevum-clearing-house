@@ -93,6 +93,9 @@ export class ClearingNode {
   private timer: NodeJS.Timeout | null = null;
   nextEpochAt = Date.now() + settings.epochSeconds * 1000;
   onchainEpoch = 0;
+  /** Keeper balance at the last settlement attempt, and whether settlement is held for low gas. */
+  keeperBalance: bigint | null = null;
+  gasHeld = false;
 
   private dirty = false;
 
@@ -399,6 +402,23 @@ export class ClearingNode {
     if (this.timer) clearTimeout(this.timer);
   }
 
+  /** Reads the keeper balance and holds settlement below the gas floor. Announces each change once. */
+  async belowGasFloor(): Promise<boolean> {
+    if (settings.minKeeperGasWei <= 0n) return false;
+    const bal = await this.ctx.pub.getBalance({ address: this.ctx.keeper.address });
+    this.keeperBalance = bal;
+    const held = bal < settings.minKeeperGasWei;
+    if (held !== this.gasHeld) {
+      this.gasHeld = held;
+      bus.publish(
+        held
+          ? { type: "notice", level: "warn", message: "Settlement paused: keeper gas is below the floor. Payments still clear off-chain." }
+          : { type: "notice", level: "info", message: "Keeper gas restored. Settlement resumed." },
+      );
+    }
+    return held;
+  }
+
   async settleEpoch(): Promise<EpochRecord | null> {
     if (this.settling) return null;
     this.settling = true;
@@ -407,6 +427,8 @@ export class ClearingNode {
       let batch = [...this.latest.values()].filter((v) => this.pendingOf(v) > 0n);
       if (batch.length === 0) return null;
       batch = batch.slice(0, settings.maxVouchersPerTx);
+
+      if (await this.belowGasFloor()) return null;
 
       // Simulate; drop payers the chain says are insolvent and try again.
       const excluded = new Set<string>();

@@ -303,6 +303,8 @@ app.get("/api/state", (c) => {
     speed: eco.speed,
     nextEpochAt: node.nextEpochAt,
     onchainEpoch: node.onchainEpoch,
+    gasHeld: node.gasHeld,
+    keeperBalance: node.keeperBalance?.toString() ?? null,
     totals: JSON.parse(jsonStringify(node.totals)),
     epochs: JSON.parse(jsonStringify(node.epochs.slice(-50))),
     agents,

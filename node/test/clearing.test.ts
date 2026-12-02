@@ -256,6 +256,33 @@ describe("insolvent payers", () => {
   });
 });
 
+describe("keeper gas floor", () => {
+  it("holds settlement below the floor, keeps the vouchers, and resumes after a top-up", async () => {
+    const [a, b] = [chain.agent(1_000_000n), chain.agent(0n)];
+    await accept(voucher(a, b, 2_000n));
+    chain.keeperGas = 10n ** 16n; // 0.01, under the 0.05 default floor
+
+    const notices: string[] = [];
+    const off = listen((e) => e.type === "notice" && notices.push(e.message));
+    expect(await node.settleEpoch()).toBeNull();
+    expect(await node.settleEpoch()).toBeNull();
+    expect(chain.submitted).toHaveLength(0);
+    expect(node.gasHeld).toBe(true);
+    // Payments keep clearing off-chain while held.
+    await accept(voucher(a, b, 5_000n, 2n));
+    expect(node.pendingOut(a.member)).toBe(5_000n);
+
+    chain.keeperGas = 10n ** 17n;
+    const rec = await node.settleEpoch();
+    off();
+    expect(rec).toMatchObject({ vouchers: 1, gross: 5_000n });
+    expect(node.gasHeld).toBe(false);
+    // One notice when it pauses, one when it resumes.
+    expect(notices.filter((m) => m.includes("paused"))).toHaveLength(1);
+    expect(notices.filter((m) => m.includes("resumed"))).toHaveLength(1);
+  });
+});
+
 describe("voucher book persistence", () => {
   it("restores accepted vouchers after a restart", async () => {
     const path = join(mkdtempSync(join(tmpdir(), "ach-book-")), "book.json");
