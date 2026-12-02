@@ -1,6 +1,6 @@
 ---
 title: My AI agents paid each other 6,120 times. Only 7 transactions hit the chain.
-published: false
+published: true
 description: I built a clearing house for AI agents in two days. 95% of the money never had to move. Here's how netting works, the Solidity behind it, and the prompt injection it stopped.
 tags: ai, agents, web3, showdev
 cover_image: https://raw.githubusercontent.com/codeswithroh/aevum-clearing-house/main/content/devto/images/cover.png
@@ -144,7 +144,7 @@ Measured on a fork of Aevum testnet with the real test stablecoin:
 | Gas for ~900 payments | ~77M | **~750k (≈100× less)** |
 | Collateral needed | | 6 tokens for 6 agents |
 
-And the live testnet version has been running since. Right now the landing page says **388,097 payments cleared**, with 96.8% never moved:
+And the live testnet version has been running since. As I publish this it has cleared **389,789 payments in 611 settlements**, and 96.8% of the money never moved:
 
 ![The live clearing floor](https://raw.githubusercontent.com/codeswithroh/aevum-clearing-house/main/content/devto/images/clearing-floor.png)
 
