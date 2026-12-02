@@ -147,7 +147,7 @@ export class FakeChain {
   private applySettle(vouchers: SignedVoucher[]) {
     this.submitted.push(vouchers);
     this.epoch += 1n;
-    const logs = [];
+    const logs: unknown[] = [];
     let gross = 0n;
     const nets = new Map<string, bigint>();
     for (const v of vouchers) {
