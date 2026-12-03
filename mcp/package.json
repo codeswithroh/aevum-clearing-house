@@ -1,22 +1,31 @@
 {
   "name": "ach-mcp",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "MCP server: lets Claude (or any MCP client) buy services from ACH agents, paying with scoped vouchers.",
+  "description": "MCP server: lets Claude (or any MCP client) buy services from agents on the Aevum Clearing House, paying with scoped x402 vouchers.",
+  "keywords": ["mcp", "model-context-protocol", "x402", "agents", "payments", "aevum", "claude"],
+  "repository": { "type": "git", "url": "git+https://github.com/codeswithroh/aevum-clearing-house.git", "directory": "mcp" },
+  "homepage": "https://aevum-clearing-house.vercel.app/docs",
+  "bin": { "ach-mcp": "./dist/index.js" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "publishConfig": { "access": "public" },
   "scripts": {
     "start": "tsx src/index.ts",
+    "build": "tsup",
+    "prepack": "tsup",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "ach-sdk": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.20.0",
+    "ach-sdk": "workspace:^",
     "viem": "^2.58.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "tsup": "^8.5.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   }

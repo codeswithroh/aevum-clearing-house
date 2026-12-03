@@ -119,7 +119,9 @@ node/                      clearing node, x402 merchants, demo agent economy, se
   src/server.ts              REST + SSE API, x402 endpoints, serves the dashboard
   src/setup.ts               deploy + register + fund + grant, for fork or testnet
   test/                      20 vitest tests against an in-memory ClearingHouse
-mcp/                       MCP server: Claude joins the economy as a scoped buyer
+mcp/                       ach-mcp: MCP server, Claude joins the economy as a scoped buyer
+examples/                  merchant-hono (third-party seller), buyer-script (AchClient)
+docs/PROTOCOL.md           the ach-deferred x402 scheme, as a spec
 dashboard/                 Vite + React: landing page (/) and the live clearing floor (/app)
 ```
 
@@ -158,11 +160,29 @@ ACH_NETWORK=aevum pnpm node:start
 
 ### Claude over MCP
 
+From this repo (uses the guest agent written by setup):
+
 ```bash
 claude mcp add ach -e ACH_NETWORK=fork -- pnpm --dir "$PWD/mcp" start
 ```
 
-Then ask Claude to "list ACH services and buy Atlas's report". Tools: `ach_list_services`, `ach_buy`, `ach_balance`, `ach_network_status`. The MCP server only holds the guest agent's **session key**: capped, expiring, ERC-8004 payees only, no withdrawals.
+Anywhere else, with your own member and session key, the packaged server ([`mcp/`](mcp/README.md), bin `ach-mcp`):
+
+```bash
+claude mcp add ach -e ACH_SESSION_KEY=0x… -e ACH_PAYER=0x… -- npx -y ach-mcp
+```
+
+Then ask Claude to "list ACH services and buy Atlas's report". Tools: `ach_list_services`, `ach_buy`, `ach_balance`, `ach_network_status`. The MCP server only holds a **session key**: capped, expiring, ERC-8004 payees only, no withdrawals.
+
+### Packages and examples
+
+| | |
+|---|---|
+| [`ach-sdk`](packages/ach/README.md) | ESM + CJS + types. `AchClient` (pay) and the merchant helpers (accept). Built with tsup. |
+| [`ach-mcp`](mcp/README.md) | The MCP server as a `bin`, configured by env. |
+| [`examples/merchant-hono`](examples/merchant-hono) | A third-party seller in ~60 lines: quotes a 402, authorizes through the public node. |
+| [`examples/buyer-script`](examples/buyer-script) | Buys from the public node and from the example merchant with `AchClient`. |
+| [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | The `ach-deferred` x402 scheme as a spec. Also on the site at [/docs](https://aevum-clearing-house.vercel.app/docs). |
 
 ## Configuration
 
@@ -179,7 +199,9 @@ Then ask Claude to "list ACH services and buy Atlas's report". Tools: `ach_list_
 | `PORT` / `PUBLIC_URL` | node | `8787` | Where the node listens / is reachable (used in 402 quotes) |
 | `ADMIN_TOKEN` | node | empty | If set, owner controls on a public dashboard need it |
 | `AUTOSTART` | node | `1` | Start the agent economy on boot |
-| `ACH_NODE_URL` | mcp | `http://127.0.0.1:8787` | Node the MCP server talks to |
+| `ACH_NODE_URL` | mcp | public node; `http://127.0.0.1:8787` in-repo | Node the MCP server talks to |
+| `ACH_SESSION_KEY` / `ACH_PAYER` | mcp, buyer example | in-repo guest agent | Session key that signs and the member that pays |
+| `ACH_MAX_PRICE` | mcp | `10000` | Refuse quotes above this (tUSD8 base units) |
 
 ## API
 

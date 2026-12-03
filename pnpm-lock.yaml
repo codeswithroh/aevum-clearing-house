@@ -39,7 +39,7 @@ importers:
         specifier: ^1.20.0
         version: 1.32.2(zod@3.25.76)
       ach-sdk:
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ach
       viem:
         specifier: ^2.58.0
@@ -51,6 +51,9 @@ importers:
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.7
+      tsup:
+        specifier: ^8.5.0
+        version: 8.5.1(postcss@8.5.34)(tsx@4.23.15)(typescript@5.9.3)
       tsx:
         specifier: ^4.20.0
         version: 4.23.15
