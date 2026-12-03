@@ -1,7 +1,7 @@
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { encodeVoucher, signDelegation, signVoucher, AchClient, PaymentRefused, toContractVoucher } from "@ach/sdk";
+import { encodeVoucher, signDelegation, signVoucher, AchClient, PaymentRefused, toContractVoucher } from "ach-sdk";
 import { parseEventLogs, type Address } from "viem";
-import { clearingHouseAbi } from "@ach/sdk";
+import { clearingHouseAbi } from "ach-sdk";
 import { bus } from "./bus";
 import { ch, REJECT_REASONS, send, walletFor } from "./chain";
 import type { ClearingNode } from "./clearing";

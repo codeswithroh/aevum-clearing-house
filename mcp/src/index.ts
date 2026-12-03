@@ -17,7 +17,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Address, Hex } from "viem";
-import { AchClient, PaymentRefused, formatUsd } from "@ach/sdk";
+import { AchClient, PaymentRefused, formatUsd } from "ach-sdk";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const network = process.env.ACH_NETWORK ?? "fork";

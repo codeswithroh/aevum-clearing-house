@@ -9,7 +9,7 @@ const TABS = [
     label: "Pay as an agent",
     note: "AchClient answers 402s by signing a voucher. maxPricePerCall is enforced before anything is signed, whatever the server asks for.",
     lang: "ts",
-    code: `import { AchClient } from "@ach/sdk";
+    code: `import { AchClient } from "ach-sdk";
 
 const ach = new AchClient({
   session,                     // the agent's scoped key, holds no money
@@ -27,7 +27,7 @@ console.log(res.receipt);      // amount, cumulative, the epoch it settles in`,
     label: "Accept as a merchant",
     note: "Quote with a 402, then ask the node to authorize the voucher you were handed. Same rules the contract applies at settlement.",
     lang: "ts",
-    code: `import { paymentRequired, readPaymentHeader } from "@ach/sdk";
+    code: `import { paymentRequired, readPaymentHeader } from "ach-sdk";
 
 const voucher = readPaymentHeader(req.headers);
 if (!voucher) return res.status(402).json(paymentRequired([quote]));

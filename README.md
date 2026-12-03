@@ -110,7 +110,7 @@ contracts/                 Foundry (Solidity 0.8.24, Shanghai EVM)
   test/Digest.t.sol          EIP-712 digest pinned to the SDK and the live contract
   test/Invariants.t.sol      invariant campaign: conservation, accounting, caps
   test/fork/AevumFork.t.sol  full flow against the real tUSD8 on a fork of Aevum
-packages/ach/              @ach/sdk: EIP-712 voucher types, ABIs, x402 `ach-deferred` client (26 vitest tests)
+packages/ach/              ach-sdk: EIP-712 voucher types, ABIs, x402 `ach-deferred` client (26 vitest tests)
 packages/aevum/            chain config + helpers (from the Aevum Starter Kit)
 node/                      clearing node, x402 merchants, demo agent economy, setup
   src/clearing.ts            authorization + epoch settlement
@@ -202,7 +202,7 @@ curl -N http://127.0.0.1:8787/api/events       # live SSE feed
 Paying from your own agent:
 
 ```ts
-import { AchClient } from "@ach/sdk";
+import { AchClient } from "ach-sdk";
 const ach = new AchClient({ session, payer, chainId: 44005, clearingHouse, maxPricePerCall: 10_000n });
 const res = await ach.fetch("https://node.example/agents/quarry/market", { method: "POST" });
 console.log(await res.json(), res.receipt); // receipt: amount, cumulative, epoch it settles in

@@ -131,12 +131,18 @@ export function decodeVoucher(o: Record<string, unknown>): SignedVoucher {
   };
 }
 
+/** Base64 of the UTF-8 JSON. Uses only web APIs, so it runs in browsers, Node 18+, Deno and Bun. */
 export function b64encode(obj: unknown): string {
-  return Buffer.from(jsonStringify(obj)).toString("base64");
+  const bytes = new TextEncoder().encode(jsonStringify(obj));
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
 }
 
 export function b64decode<T = Record<string, unknown>>(s: string): T {
-  return JSON.parse(Buffer.from(s, "base64").toString("utf8")) as T;
+  const bin = atob(s.trim());
+  const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes)) as T;
 }
 
 /** tUSD8 has 6 decimals. */

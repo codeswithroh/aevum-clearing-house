@@ -10,7 +10,7 @@ import {
   type Hex,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { clearingHouseAbi, type SignedVoucher } from "@ach/sdk";
+import { clearingHouseAbi, type SignedVoucher } from "ach-sdk";
 import type { Ctx } from "../src/chain";
 
 export const CHAIN_ID = 44005;

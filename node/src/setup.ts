@@ -22,7 +22,7 @@ import {
   type Hex,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { agentIdentityRegistryAbi, clearingHouseAbi, formatUsd, parseUsd } from "@ach/sdk";
+import { agentIdentityRegistryAbi, clearingHouseAbi, formatUsd, parseUsd } from "ach-sdk";
 import { TUSD8_ADDRESS, erc20Abi, receiveWithAuthorizationTypes, tusd8Domain } from "@aevum-kit/aevum";
 import { AGENTS, GUEST_AGENT_ID } from "./agents";
 import { ROOT, chainFor, defaultRpc, envNetwork, loadDeployment, saveDeployment, type Deployment } from "./config";
