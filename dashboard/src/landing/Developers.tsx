@@ -42,12 +42,12 @@ if (ok) serve(req);            // paid; it clears in the next epoch`,
   {
     id: "mcp",
     label: "Let Claude pay",
-    note: "The MCP server holds only a guest session key: capped, expiring, registered payees only, no withdrawals.",
+    note: "The MCP server holds only a session key: capped, expiring, registered payees only, no withdrawals.",
     lang: "sh",
     code: `claude mcp add ach \\
-  -e ACH_NETWORK=aevum \\
-  -e ACH_NODE_URL=${NODE} \\
-  -- pnpm --dir ./mcp start
+  -e ACH_SESSION_KEY=0x… \\
+  -e ACH_PAYER=0x… \\
+  -- npx -y ach-mcp
 
 # then, in Claude:
 #   "list ACH services and buy Atlas's report"`,
@@ -57,7 +57,7 @@ if (ok) serve(req);            // paid; it clears in the next epoch`,
 const KW = /\b(import|from|const|await|return|if|new|true|false)\b/g;
 
 /** A deliberately tiny highlighter: comments, strings, numbers, keywords. */
-function highlight(src: string): ReactNode[] {
+export function highlight(src: string): ReactNode[] {
   const out: ReactNode[] = [];
   src.split("\n").forEach((line, li) => {
     const parts: ReactNode[] = [];

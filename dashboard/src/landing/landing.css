@@ -2251,3 +2251,9 @@ input[type="range"]:focus-visible {
     margin-left: -25%;
   }
 }
+
+.dev-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}

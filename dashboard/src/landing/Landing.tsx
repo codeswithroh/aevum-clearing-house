@@ -36,6 +36,7 @@ export function Landing() {
           <a href="#controls">Controls</a>
           <a href="#proof">Proof</a>
           <a href="#build">Developers</a>
+          <a href="/docs">Docs</a>
         </nav>
         <div className="nav-cta">
           <a className="btn ghost sm hide-sm" href={REPO} target="_blank" rel="noreferrer">
@@ -162,6 +163,11 @@ export function Landing() {
             </h2>
           </div>
           <Developers />
+          <div className="dev-more reveal">
+            <a className="btn ghost" href="/docs">
+              Read the docs <Arrow dir="e" />
+            </a>
+          </div>
         </section>
 
         <section className="finale reveal">
@@ -204,6 +210,7 @@ export function Landing() {
             ERC-8004 registry
           </a>
           <a href="/app">Live floor</a>
+          <a href="/docs">Docs</a>
         </div>
         <p className="foot-note">Built for the Aevum Builder Challenge #1. MIT licensed. Testnet only, unaudited.</p>
       </footer>
