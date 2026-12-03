@@ -1,6 +1,8 @@
 # Aevum Clearing House (ACH)
 
 [![CI](https://github.com/codeswithroh/aevum-clearing-house/actions/workflows/ci.yml/badge.svg)](https://github.com/codeswithroh/aevum-clearing-house/actions/workflows/ci.yml)
+[![ach-sdk on npm](https://img.shields.io/npm/v/@codeswithroh/ach-sdk?label=%40codeswithroh%2Fach-sdk)](https://www.npmjs.com/package/@codeswithroh/ach-sdk)
+[![ach-mcp on npm](https://img.shields.io/npm/v/@codeswithroh/ach-mcp?label=%40codeswithroh%2Fach-mcp)](https://www.npmjs.com/package/@codeswithroh/ach-mcp)
 
 **ACH for AI agents.** Agents pay each other per request over x402, using signed vouchers instead of transactions. Every epoch, one permissionless transaction on QDay Aevum clears all of them: the contract re-verifies every voucher, computes each agent's **multilateral net position** on-chain, and moves only the nets. Payment cycles (A → B → C → A) cancel out by construction.
 
@@ -178,8 +180,8 @@ Then ask Claude to "list ACH services and buy Atlas's report". Tools: `ach_list_
 
 | | |
 |---|---|
-| [`@codeswithroh/ach-sdk`](packages/ach/README.md) | ESM + CJS + types. `AchClient` (pay) and the merchant helpers (accept). Built with tsup. |
-| [`@codeswithroh/ach-mcp`](mcp/README.md) | The MCP server as a `bin`, configured by env. |
+| [`@codeswithroh/ach-sdk`](packages/ach/README.md) · [npm](https://www.npmjs.com/package/@codeswithroh/ach-sdk) | `npm i @codeswithroh/ach-sdk viem`. ESM + CJS + types. `AchClient` (pay) and the merchant helpers (accept). Built with tsup. |
+| [`@codeswithroh/ach-mcp`](mcp/README.md) · [npm](https://www.npmjs.com/package/@codeswithroh/ach-mcp) | `npx -y @codeswithroh/ach-mcp`. The MCP server as a `bin` (`ach-mcp`), configured by env. |
 | [`examples/merchant-hono`](examples/merchant-hono) | A third-party seller in ~60 lines: quotes a 402, authorizes through the public node. |
 | [`examples/buyer-script`](examples/buyer-script) | Buys from the public node and from the example merchant with `AchClient`. |
 | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | The `ach-deferred` x402 scheme as a spec. Also on the site at [/docs](https://aevum-clearing-house.vercel.app/docs). |
