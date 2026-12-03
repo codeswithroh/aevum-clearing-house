@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "ach-sdk": "workspace:^",
+    "@codeswithroh/ach-sdk": "workspace:^",
     "viem": "^2.58.0"
   },
   "devDependencies": {

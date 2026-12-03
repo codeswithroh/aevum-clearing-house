@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { getAddress, type Address, type Hex, type LocalAccount } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { AchClient, PaymentRefused, formatUsd, type AchRequirement } from "ach-sdk";
+import { AchClient, PaymentRefused, formatUsd, type AchRequirement } from "@codeswithroh/ach-sdk";
 import { bus } from "./bus";
 import type { ClearingNode } from "./clearing";
 import { settings, type AgentKeys } from "./config";

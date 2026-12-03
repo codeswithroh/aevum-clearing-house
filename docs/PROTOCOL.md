@@ -1,6 +1,6 @@
 # `ach-deferred`: an x402 scheme for netted agent payments
 
-Status: draft 1, implemented by [`ach-sdk`](../packages/ach) 0.1.0, the ACH clearing node and
+Status: draft 1, implemented by [`@codeswithroh/ach-sdk`](../packages/ach) 0.1.0, the ACH clearing node and
 `ClearingHouse` at `0x3a683e4fc5e305475cbd724b5df5abcd74da7daa` on Aevum testnet (chain 44005).
 
 The key words MUST, SHOULD and MAY are used as in RFC 2119.

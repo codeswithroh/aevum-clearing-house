@@ -2,7 +2,7 @@
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import type { Address } from "viem";
-import { HEADER_REQUIRED, HEADER_RESPONSE, SCHEME, b64encode, encodePaymentResponse, encodeVoucher, paymentRequired, readPaymentHeader, type AchRequirement, type PaymentResponse } from "ach-sdk";
+import { HEADER_REQUIRED, HEADER_RESPONSE, SCHEME, b64encode, encodePaymentResponse, encodeVoucher, paymentRequired, readPaymentHeader, type AchRequirement, type PaymentResponse } from "@codeswithroh/ach-sdk";
 
 const NODE = (process.env.ACH_NODE_URL ?? "https://ach-node-production.up.railway.app").replace(/\/$/, "");
 const PORT = Number(process.env.PORT ?? 8788);

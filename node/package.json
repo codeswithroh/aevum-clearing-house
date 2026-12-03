@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "ach-sdk": "workspace:*",
+    "@codeswithroh/ach-sdk": "workspace:*",
     "@aevum-kit/aevum": "workspace:*",
     "@hono/node-server": "^1.19.0",
     "hono": "^4.10.0",

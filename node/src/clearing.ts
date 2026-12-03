@@ -16,7 +16,7 @@ import {
   toContractVoucher,
   voucherTypedData,
   type SignedVoucher,
-} from "ach-sdk";
+} from "@codeswithroh/ach-sdk";
 import { getLogsChunked } from "@aevum-kit/aevum";
 import { bus } from "./bus";
 import { ch, REJECT_REASONS, send, type Ctx } from "./chain";

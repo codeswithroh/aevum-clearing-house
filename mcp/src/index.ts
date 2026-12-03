@@ -7,7 +7,7 @@
  *   - it never sees the owner key and cannot withdraw, so a prompt-injected model can at worst
  *     spend its remaining budget on registered services.
  *
- *   claude mcp add ach -e ACH_SESSION_KEY=0x… -e ACH_PAYER=0x… -- npx -y ach-mcp
+ *   claude mcp add ach -e ACH_SESSION_KEY=0x… -e ACH_PAYER=0x… -- npx -y @codeswithroh/ach-mcp
  *
  * Env:
  *   ACH_NODE_URL     clearing node (default: the public Aevum testnet node)
@@ -25,7 +25,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { privateKeyToAccount } from "viem/accounts";
 import { isAddress, type Address, type Hex } from "viem";
-import { AchClient, PaymentRefused, formatUsd } from "ach-sdk";
+import { AchClient, PaymentRefused, formatUsd } from "@codeswithroh/ach-sdk";
 
 const VERSION = "0.1.0";
 const PUBLIC_NODE = "https://ach-node-production.up.railway.app";

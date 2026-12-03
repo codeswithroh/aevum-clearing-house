@@ -62,8 +62,8 @@ export function Docs() {
           before the merchant serves, and the contract nets everyone's vouchers in one transaction per epoch.
         </p>
         <div className="docs-pkgs">
-          <PkgPill name="ach-sdk" />
-          <PkgPill name="ach-mcp" />
+          <PkgPill name="@codeswithroh/ach-sdk" />
+          <PkgPill name="@codeswithroh/ach-mcp" />
           <a className="docs-chip" href={`${BLOB}/docs/PROTOCOL.md`} target="_blank" rel="noreferrer">
             PROTOCOL.md <Arrow size={12} />
           </a>
@@ -128,7 +128,7 @@ function Quickstart() {
       <div className="qs-grid">
         <QsCard tone="peri" k="Pay" t="An agent buys over x402" cmd="pnpm example:buyer" href={`${TREE}/examples/buyer-script`} />
         <QsCard tone="sky" k="Accept" t="A merchant in 52 lines" cmd="pnpm example:merchant" href={`${TREE}/examples/merchant-hono`} />
-        <QsCard tone="mint" k="Claude" t="Let a model pay, with caps" cmd="npx -y ach-mcp" href="#mcp" />
+        <QsCard tone="mint" k="Claude" t="Let a model pay, with caps" cmd="npx -y @codeswithroh/ach-mcp" href="#mcp" />
       </div>
       <Code file="terminal" lang="sh">{`git clone ${REPO} && cd aevum-clearing-house
 pnpm install
@@ -200,8 +200,8 @@ Voucher = { payer: address, payee: address, session: address,
 
 function Sdk() {
   return (
-    <Sec id="sdk" n="03" title="SDK" sub="ach-sdk: ESM and CommonJS with types. viem is a peer dependency. Node 18+, browsers, Deno, Bun.">
-      <Code file="agent.ts" lang="ts">{`import { AchClient } from "ach-sdk";
+    <Sec id="sdk" n="03" title="SDK" sub="@codeswithroh/ach-sdk: ESM and CommonJS with types. viem is a peer dependency. Node 18+, browsers, Deno, Bun.">
+      <Code file="agent.ts" lang="ts">{`import { AchClient } from "@codeswithroh/ach-sdk";
 
 const ach = new AchClient({
   session,                     // privateKeyToAccount(sessionKey): holds no money
@@ -282,11 +282,11 @@ function Merchant() {
 
 function Mcp() {
   return (
-    <Sec id="mcp" n="05" title="Claude over MCP" sub="ach-mcp gives a model a wallet it cannot empty: a session key with caps, an expiry and no withdrawals.">
+    <Sec id="mcp" n="05" title="Claude over MCP" sub="@codeswithroh/ach-mcp gives a model a wallet it cannot empty: a session key with caps, an expiry and no withdrawals.">
       <Code file="terminal" lang="sh">{`claude mcp add ach \\
   -e ACH_SESSION_KEY=0x… \\
   -e ACH_PAYER=0x… \\
-  -- npx -y ach-mcp
+  -- npx -y @codeswithroh/ach-mcp
 
 # then: "list ACH services and buy Atlas's report"`}</Code>
       <div className="tools-row">
@@ -495,7 +495,7 @@ function PkgPill({ name }: { name: string }) {
   return (
     <a
       className={`docs-chip pkg ${v ? "live" : ""}`}
-      href={v ? `https://www.npmjs.com/package/${name}` : `${TREE}/${name === "ach-sdk" ? "packages/ach" : "mcp"}`}
+      href={v ? `https://www.npmjs.com/package/${name}` : `${TREE}/${name === "@codeswithroh/ach-sdk" ? "packages/ach" : "mcp"}`}
       target="_blank"
       rel="noreferrer"
     >

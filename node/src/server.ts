@@ -19,7 +19,7 @@ import {
   readPaymentHeader,
   type AchRequirement,
   type PaymentResponse,
-} from "ach-sdk";
+} from "@codeswithroh/ach-sdk";
 import { AGENTS, Economy, GUEST_AGENT_ID, ownerOf } from "./agents";
 import { bus } from "./bus";
 import { makeCtx } from "./chain";

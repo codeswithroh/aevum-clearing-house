@@ -9,7 +9,7 @@ import {
   type WalletClient,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { clearingHouseAbi } from "ach-sdk";
+import { clearingHouseAbi } from "@codeswithroh/ach-sdk";
 import { chainFor, type Deployment } from "./config";
 
 export const REJECT_REASONS = [

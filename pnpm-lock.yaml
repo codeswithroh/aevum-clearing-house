@@ -35,7 +35,7 @@ importers:
 
   examples/buyer-script:
     dependencies:
-      ach-sdk:
+      '@codeswithroh/ach-sdk':
         specifier: workspace:^
         version: link:../../packages/ach
       viem:
@@ -54,12 +54,12 @@ importers:
 
   examples/merchant-hono:
     dependencies:
+      '@codeswithroh/ach-sdk':
+        specifier: workspace:^
+        version: link:../../packages/ach
       '@hono/node-server':
         specifier: ^1.19.0
         version: 1.19.19(hono@4.13.23)
-      ach-sdk:
-        specifier: workspace:^
-        version: link:../../packages/ach
       hono:
         specifier: ^4.10.0
         version: 4.13.23
@@ -79,12 +79,12 @@ importers:
 
   mcp:
     dependencies:
+      '@codeswithroh/ach-sdk':
+        specifier: workspace:^
+        version: link:../packages/ach
       '@modelcontextprotocol/sdk':
         specifier: ^1.20.0
         version: 1.32.2(zod@3.25.76)
-      ach-sdk:
-        specifier: workspace:^
-        version: link:../packages/ach
       viem:
         specifier: ^2.58.0
         version: 2.58.8(typescript@5.9.3)(zod@3.25.76)
@@ -110,12 +110,12 @@ importers:
       '@aevum-kit/aevum':
         specifier: workspace:*
         version: link:../packages/aevum
+      '@codeswithroh/ach-sdk':
+        specifier: workspace:*
+        version: link:../packages/ach
       '@hono/node-server':
         specifier: ^1.19.0
         version: 1.19.19(hono@4.13.23)
-      ach-sdk:
-        specifier: workspace:*
-        version: link:../packages/ach
       hono:
         specifier: ^4.10.0
         version: 4.13.23

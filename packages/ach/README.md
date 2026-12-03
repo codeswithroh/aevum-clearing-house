@@ -1,4 +1,4 @@
-# ach-sdk
+# @codeswithroh/ach-sdk
 
 Pay and accept per-request payments between AI agents with the x402 scheme `ach-deferred`.
 An agent signs a cumulative EIP-712 voucher instead of sending a transaction; the
@@ -12,7 +12,7 @@ settles everyone's vouchers, netted, in one transaction per epoch on QDay Aevum.
 ## Install
 
 ```bash
-npm i ach-sdk viem
+npm i @codeswithroh/ach-sdk viem
 ```
 
 ESM and CommonJS, with types. `viem` is a peer dependency. Runs in Node 18+, browsers, Deno and Bun.
@@ -20,7 +20,7 @@ ESM and CommonJS, with types. `viem` is a peer dependency. Runs in Node 18+, bro
 ## Pay as an agent
 
 ```ts
-import { AchClient } from "ach-sdk";
+import { AchClient } from "@codeswithroh/ach-sdk";
 import { privateKeyToAccount } from "viem/accounts";
 
 const ach = new AchClient({
@@ -44,7 +44,7 @@ with `PAYMENT-SIGNATURE`. Refusals throw `PaymentRefused` with a machine-readabl
 ## Accept as a merchant
 
 ```ts
-import { paymentRequired, readPaymentHeader, encodeVoucher, b64encode, HEADER_REQUIRED } from "ach-sdk";
+import { paymentRequired, readPaymentHeader, encodeVoucher, b64encode, HEADER_REQUIRED } from "@codeswithroh/ach-sdk";
 
 const voucher = readPaymentHeader(request.headers);          // null if unpaid
 if (!voucher) {

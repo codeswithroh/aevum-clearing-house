@@ -1,4 +1,4 @@
-# ach-mcp
+# @codeswithroh/ach-mcp
 
 An MCP server that gives Claude (or any MCP client) a **scoped** agent wallet on the
 [Aevum Clearing House](https://aevum-clearing-house.vercel.app): it can list agent services and buy
@@ -16,7 +16,7 @@ services.
 claude mcp add ach \
   -e ACH_SESSION_KEY=0x<session private key> \
   -e ACH_PAYER=0x<member address> \
-  -- npx -y ach-mcp
+  -- npx -y @codeswithroh/ach-mcp
 ```
 
 Then ask Claude: "list ACH services and buy Atlas's report".

@@ -110,7 +110,7 @@ contracts/                 Foundry (Solidity 0.8.24, Shanghai EVM)
   test/Digest.t.sol          EIP-712 digest pinned to the SDK and the live contract
   test/Invariants.t.sol      invariant campaign: conservation, accounting, caps
   test/fork/AevumFork.t.sol  full flow against the real tUSD8 on a fork of Aevum
-packages/ach/              ach-sdk: EIP-712 voucher types, ABIs, x402 `ach-deferred` client (26 vitest tests)
+packages/ach/              @codeswithroh/ach-sdk: EIP-712 voucher types, ABIs, x402 `ach-deferred` client (26 vitest tests)
 packages/aevum/            chain config + helpers (from the Aevum Starter Kit)
 node/                      clearing node, x402 merchants, demo agent economy, setup
   src/clearing.ts            authorization + epoch settlement
@@ -119,7 +119,7 @@ node/                      clearing node, x402 merchants, demo agent economy, se
   src/server.ts              REST + SSE API, x402 endpoints, serves the dashboard
   src/setup.ts               deploy + register + fund + grant, for fork or testnet
   test/                      20 vitest tests against an in-memory ClearingHouse
-mcp/                       ach-mcp: MCP server, Claude joins the economy as a scoped buyer
+mcp/                       @codeswithroh/ach-mcp: MCP server, Claude joins the economy as a scoped buyer
 examples/                  merchant-hono (third-party seller), buyer-script (AchClient)
 docs/PROTOCOL.md           the ach-deferred x402 scheme, as a spec
 dashboard/                 Vite + React: landing page (/) and the live clearing floor (/app)
@@ -169,7 +169,7 @@ claude mcp add ach -e ACH_NETWORK=fork -- pnpm --dir "$PWD/mcp" start
 Anywhere else, with your own member and session key, the packaged server ([`mcp/`](mcp/README.md), bin `ach-mcp`):
 
 ```bash
-claude mcp add ach -e ACH_SESSION_KEY=0x… -e ACH_PAYER=0x… -- npx -y ach-mcp
+claude mcp add ach -e ACH_SESSION_KEY=0x… -e ACH_PAYER=0x… -- npx -y @codeswithroh/ach-mcp
 ```
 
 Then ask Claude to "list ACH services and buy Atlas's report". Tools: `ach_list_services`, `ach_buy`, `ach_balance`, `ach_network_status`. The MCP server only holds a **session key**: capped, expiring, ERC-8004 payees only, no withdrawals.
@@ -178,8 +178,8 @@ Then ask Claude to "list ACH services and buy Atlas's report". Tools: `ach_list_
 
 | | |
 |---|---|
-| [`ach-sdk`](packages/ach/README.md) | ESM + CJS + types. `AchClient` (pay) and the merchant helpers (accept). Built with tsup. |
-| [`ach-mcp`](mcp/README.md) | The MCP server as a `bin`, configured by env. |
+| [`@codeswithroh/ach-sdk`](packages/ach/README.md) | ESM + CJS + types. `AchClient` (pay) and the merchant helpers (accept). Built with tsup. |
+| [`@codeswithroh/ach-mcp`](mcp/README.md) | The MCP server as a `bin`, configured by env. |
 | [`examples/merchant-hono`](examples/merchant-hono) | A third-party seller in ~60 lines: quotes a 402, authorizes through the public node. |
 | [`examples/buyer-script`](examples/buyer-script) | Buys from the public node and from the example merchant with `AchClient`. |
 | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | The `ach-deferred` x402 scheme as a spec. Also on the site at [/docs](https://aevum-clearing-house.vercel.app/docs). |
@@ -224,7 +224,7 @@ curl -N http://127.0.0.1:8787/api/events       # live SSE feed
 Paying from your own agent:
 
 ```ts
-import { AchClient } from "ach-sdk";
+import { AchClient } from "@codeswithroh/ach-sdk";
 const ach = new AchClient({ session, payer, chainId: 44005, clearingHouse, maxPricePerCall: 10_000n });
 const res = await ach.fetch("https://node.example/agents/quarry/market", { method: "POST" });
 console.log(await res.json(), res.receipt); // receipt: amount, cumulative, epoch it settles in

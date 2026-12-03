@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Address, Hex } from "viem";
-import { AchClient, PaymentRefused, formatUsd } from "ach-sdk";
+import { AchClient, PaymentRefused, formatUsd } from "@codeswithroh/ach-sdk";
 
 const NODE = (process.env.ACH_NODE_URL ?? "https://ach-node-production.up.railway.app").replace(/\/$/, "");
 const MERCHANT = process.env.MERCHANT_URL ?? "http://localhost:8788/fortune";

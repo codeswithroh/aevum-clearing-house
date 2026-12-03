@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { signVoucher, type SignedVoucher } from "ach-sdk";
+import { signVoucher, type SignedVoucher } from "@codeswithroh/ach-sdk";
 import { bus, type FeedEvent } from "../src/bus";
 import { ClearingNode } from "../src/clearing";
 import { CHAIN_ID, CLEARING_HOUSE, FakeChain, type Agent } from "./fakeChain";

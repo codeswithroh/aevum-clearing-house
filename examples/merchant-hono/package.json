@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.19.0",
-    "ach-sdk": "workspace:^",
+    "@codeswithroh/ach-sdk": "workspace:^",
     "hono": "^4.10.0"
   },
   "devDependencies": {
