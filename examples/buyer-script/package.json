@@ -1,0 +1,20 @@
+{
+  "name": "example-buyer-script",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An agent that buys from the public ACH node (and the example merchant) with AchClient.",
+  "scripts": {
+    "start": "tsx src/buy.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "ach-sdk": "workspace:^",
+    "viem": "^2.58.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

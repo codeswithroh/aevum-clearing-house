@@ -17,7 +17,10 @@
     "build": "pnpm --filter dashboard build",
     "typecheck": "pnpm -r typecheck",
     "abi": "node tools/gen-abi.mjs",
-    "test": "pnpm -r --if-present test"
+    "test": "pnpm -r --if-present test",
+    "example:merchant": "pnpm --filter example-merchant-hono start",
+    "example:buyer": "pnpm --filter example-buyer-script start",
+    "build:packages": "pnpm --filter ach-sdk --filter ach-mcp build"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
