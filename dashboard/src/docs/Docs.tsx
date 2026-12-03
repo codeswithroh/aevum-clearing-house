@@ -528,12 +528,11 @@ function useNpmVersion(name: string) {
   const [v, setV] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    // The search endpoint answers 200 even for unpublished names, so the console stays clean.
-    fetch(`https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(name)}&size=5`)
+    // Both packages are published, so the package endpoint answers 200 (the search index lags by hours).
+    fetch(`https://registry.npmjs.org/${name.replace("/", "%2f")}/latest`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { objects?: { package: { name: string; version: string } }[] } | null) => {
-        const hit = j?.objects?.find((o) => o.package.name === name);
-        if (live) setV(hit?.package.version ?? null);
+      .then((j: { version?: string } | null) => {
+        if (live) setV(j?.version ?? null);
       })
       .catch(() => live && setV(null));
     return () => {
