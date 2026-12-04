@@ -68,10 +68,14 @@ export class FakeChain {
   readonly cleared = new Map<string, { cumulative: bigint; calls: bigint }>();
   /** Payers whose presence in a batch makes `settle` revert with Insolvent(payer, 1). */
   readonly insolvent = new Set<string>();
+  /** Session keys whose vouchers make `settle` fail outright (an ERC-1271 account that burns all gas). */
+  readonly faulty = new Set<string>();
+  /** If set, any batch larger than this fails outright (a failure no single voucher causes). */
+  failAbove: number | null = null;
   /** Every batch actually submitted with `settle`. */
   readonly submitted: SignedVoucher[][] = [];
   /** Every batch passed to a `settle` simulation. */
-  readonly simulated: { payer: Address }[][] = [];
+  readonly simulated: { payer: Address; session: Address }[][] = [];
   epoch = 0n;
   now = BigInt(Math.floor(Date.now() / 1000));
 
@@ -132,8 +136,12 @@ export class FakeChain {
     }
   }
 
-  private simulateSettle(batch: { payer: Address }[]) {
+  private simulateSettle(batch: { payer: Address; session: Address }[]) {
     this.simulated.push(batch);
+    // Out of gas inside the voucher loop happens before the solvency check at the end of settle.
+    if (batch.some((v) => this.faulty.has(lc(v.session))) || (this.failAbove !== null && batch.length > this.failAbove)) {
+      throw new Error("execution reverted: out of gas");
+    }
     const bad = batch.find((v) => this.insolvent.has(lc(v.payer)));
     if (bad) {
       throw new ContractFunctionRevertedError({
@@ -195,7 +203,7 @@ export class FakeChain {
       getBalance: async () => this.keeperGas,
       simulateContract: async (p: { functionName: string; args: readonly unknown[] }) => {
         if (p.functionName !== "settle") throw new Error(`FakeChain: unexpected simulate ${p.functionName}`);
-        this.simulateSettle(p.args[0] as { payer: Address }[]);
+        this.simulateSettle(p.args[0] as { payer: Address; session: Address }[]);
         return { request: p };
       },
       waitForTransactionReceipt: async ({ hash }: { hash: Hex }) => ({

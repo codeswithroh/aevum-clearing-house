@@ -383,6 +383,89 @@ export class ClearingNode {
     return { ok: true, increment, epoch: this.onchainEpoch + 1, settlesInSeconds };
   }
 
+  // ───────────────────────────── faulty-voucher isolation ─────────────────────────────
+
+  /**
+   * Session keys whose vouchers broke a `settle` simulation for a reason other than `Insolvent`,
+   * with the on-chain epoch until which they sit out. Their vouchers stay in the book (the payee
+   * is still owed) and are retried once the hold ends.
+   */
+  readonly held = new Map<string, { untilEpoch: number; reason: string }>();
+  static readonly HOLD_EPOCHS = 10;
+  /** Upper bound on `settle` simulations spent isolating faulty vouchers in one epoch. */
+  static readonly MAX_BISECT_SIMULATIONS = 48;
+  private simBudget = 0;
+
+  private isQuarantined(v: SignedVoucher, epochNow: number) {
+    const h = this.held.get(v.session.toLowerCase());
+    if (!h) return false;
+    if (epochNow >= h.untilEpoch) {
+      this.held.delete(v.session.toLowerCase());
+      return false;
+    }
+    return true;
+  }
+
+  private quarantine(bad: SignedVoucher[]) {
+    for (const v of bad) {
+      const key = v.session.toLowerCase();
+      if (this.held.has(key)) continue;
+      this.held.set(key, { untilEpoch: this.onchainEpoch + ClearingNode.HOLD_EPOCHS, reason: "breaks settle simulation" });
+      bus.publish({
+        type: "notice",
+        level: "attack",
+        message: `Held ${short(v.payer)}'s session ${short(v.session)} for ${ClearingNode.HOLD_EPOCHS} epochs: its voucher breaks settlement`,
+      });
+    }
+  }
+
+  /** One `settle` simulation, classified: passes, reverts with `Insolvent(payer)`, or fails otherwise. */
+  private async simulate(
+    batch: SignedVoucher[],
+  ): Promise<{ ok: true } | { ok: false; insolvent: string | null; error: unknown }> {
+    try {
+      await this.ctx.pub.simulateContract({
+        ...ch(this.ctx),
+        functionName: "settle",
+        args: [batch.map(toContractVoucher), batch.map((v) => v.signature)],
+        account: this.ctx.keeper,
+      });
+      return { ok: true };
+    } catch (e) {
+      const rev = e instanceof BaseError ? e.walk((x) => x instanceof ContractFunctionRevertedError) : null;
+      const data = rev instanceof ContractFunctionRevertedError ? rev.data : undefined;
+      if (data?.errorName === "Insolvent") return { ok: false, insolvent: String(data.args?.[0]).toLowerCase(), error: e };
+      return { ok: false, insolvent: null, error: e };
+    }
+  }
+
+  /**
+   * Bisect a batch whose simulation fails for a non-`Insolvent` reason down to the vouchers that
+   * cause it. `settle` checks solvency only after every voucher, so a sub-batch that reaches
+   * `Insolvent` has no faulty voucher in it. Costs about 2k·log2(n) simulations for k faulty
+   * vouchers in n, capped by MAX_BISECT_SIMULATIONS. Returns [] if no single voucher is to blame.
+   */
+  async isolateFaulty(batch: SignedVoucher[]): Promise<SignedVoucher[]> {
+    this.simBudget = ClearingNode.MAX_BISECT_SIMULATIONS;
+    return this.bisect(batch, true);
+  }
+
+  private async bisect(batch: SignedVoucher[], knownBad = false): Promise<SignedVoucher[]> {
+    if (batch.length === 0) return [];
+    if (!knownBad) {
+      if (this.simBudget-- <= 0) return [];
+      const r = await this.simulate(batch);
+      if (r.ok || r.insolvent) return [];
+    }
+    if (batch.length === 1) return batch;
+    const mid = Math.ceil(batch.length / 2);
+    // Both halves are simulated: blaming the right half just because the left one is clean would
+    // hold an innocent voucher whenever the failure comes from a combination, not a single voucher.
+    const left = await this.bisect(batch.slice(0, mid));
+    const right = await this.bisect(batch.slice(mid));
+    return [...left, ...right];
+  }
+
   // ───────────────────────────── settlement ─────────────────────────────
 
   start() {
@@ -424,33 +507,30 @@ export class ClearingNode {
     this.settling = true;
     const t0 = Date.now();
     try {
-      let batch = [...this.latest.values()].filter((v) => this.pendingOf(v) > 0n);
+      const epochNow = this.onchainEpoch;
+      let batch = [...this.latest.values()].filter((v) => this.pendingOf(v) > 0n && !this.isQuarantined(v, epochNow));
       if (batch.length === 0) return null;
       batch = batch.slice(0, settings.maxVouchersPerTx);
 
       if (await this.belowGasFloor()) return null;
 
-      // Simulate; drop payers the chain says are insolvent and try again.
-      const excluded = new Set<string>();
+      // Simulate; drop payers the chain says are insolvent, and bisect out vouchers that break the
+      // batch for any other reason (for example an ERC-1271 session that burns all the gas).
       for (let attempt = 0; attempt < 8; attempt++) {
-        try {
-          await this.ctx.pub.simulateContract({
-            ...ch(this.ctx),
-            functionName: "settle",
-            args: [batch.map(toContractVoucher), batch.map((v) => v.signature)],
-            account: this.ctx.keeper,
-          });
-          break;
-        } catch (e) {
-          const rev = e instanceof BaseError ? e.walk((x) => x instanceof ContractFunctionRevertedError) : null;
-          const data = rev instanceof ContractFunctionRevertedError ? rev.data : undefined;
-          if (data?.errorName !== "Insolvent") throw e;
-          const who = String(data.args?.[0]).toLowerCase();
-          excluded.add(who);
+        const sim = await this.simulate(batch);
+        if (sim.ok) break;
+        if (sim.insolvent) {
+          const who = sim.insolvent;
           batch = batch.filter((v) => v.payer.toLowerCase() !== who);
           bus.publish({ type: "notice", level: "warn", message: `Held ${short(who)}'s vouchers for next epoch (insolvent this round)` });
-          if (batch.length === 0) return null;
+        } else {
+          const bad = await this.isolateFaulty(batch);
+          if (bad.length === 0) throw sim.error;
+          this.quarantine(bad);
+          const drop = new Set(bad);
+          batch = batch.filter((v) => !drop.has(v));
         }
+        if (batch.length === 0) return null;
       }
 
       const payments = batch.reduce((s, v) => s + (v.calls - (this.cleared.get(k(v.payer, v.payee))?.calls ?? 0n)), 0n);

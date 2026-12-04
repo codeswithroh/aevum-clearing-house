@@ -79,9 +79,12 @@ submission; the items below are documented instead.
    per epoch.
 3. **A malicious ERC-1271 session can burn gas.** `SignatureChecker` forwards most of the remaining
    gas to the account. A member whose own session contract loops forever makes `settle` run out of
-   gas for any batch that includes it. The member only hurts batches containing its own vouchers, and
-   the node simulates every batch first. Today the node retries without a payer only for `Insolvent`;
-   bisecting on other simulation failures is the planned fix.
+   gas for any batch that includes it. The node simulates every batch first; when a simulation fails
+   for any reason other than `Insolvent`, it bisects the batch (about 2k·log2(n) simulations, capped
+   at 48) to find the vouchers that break it, settles the rest, and holds the offending session for
+   10 epochs before retrying. Its vouchers stay in the book, so its payees are still owed. If no
+   single voucher is to blame, nobody is held and the epoch is retried. Tested by the node suite
+   "faulty vouchers".
 4. **Kill switch versus payees.** Vouchers from a frozen key never clear, including ones signed before
    the freeze. That is what a kill switch is for; the loss is bounded by the key's caps and the epoch.
 5. **Per-request ceiling is an average** across the calls in one voucher. The node checks each request

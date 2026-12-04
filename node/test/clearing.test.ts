@@ -256,6 +256,77 @@ describe("insolvent payers", () => {
   });
 });
 
+describe("faulty vouchers (non-Insolvent simulation failures)", () => {
+  it("bisects the batch, holds only the faulty session, and settles everyone else", async () => {
+    const payee = chain.agent(0n);
+    const payers = Array.from({ length: 9 }, () => chain.agent(1_000_000n));
+    for (const [i, p] of payers.entries()) await accept(voucher(p, payee, BigInt(1_000 * (i + 1))));
+    const evil = payers[6];
+    chain.faulty.add(evil.session.address.toLowerCase());
+
+    const notices: string[] = [];
+    const off = listen((e) => e.type === "notice" && notices.push(e.message));
+    const rec = await node.settleEpoch();
+    off();
+
+    expect(chain.submitted).toHaveLength(1);
+    expect(chain.submitted[0]).toHaveLength(8);
+    expect(chain.submitted[0].some((v) => v.payer === evil.member)).toBe(false);
+    expect(rec).toMatchObject({ vouchers: 8 });
+    // Bisection stays logarithmic: well under one simulation per voucher.
+    expect(chain.simulated.length).toBeLessThanOrEqual(2 + 2 * Math.ceil(Math.log2(9)) + 1);
+    expect(notices.some((m) => m.includes("breaks settlement"))).toBe(true);
+    // The payee is still owed: the voucher stays in the book, held, not dropped.
+    expect(node.pendingOut(evil.member)).toBe(7_000n);
+    expect(node.held.has(evil.session.address.toLowerCase())).toBe(true);
+
+    // Next epochs skip it without simulating it again...
+    await accept(voucher(payers[0], payee, 2_000n, 2n));
+    const before = chain.simulated.length;
+    await node.settleEpoch();
+    // One check plus the one `send` runs before submitting; neither includes the held voucher.
+    const fresh = chain.simulated.slice(before);
+    expect(fresh).toHaveLength(2);
+    expect(fresh.flat().some((v) => v.payer === evil.member)).toBe(false);
+
+    // ...until the hold ends; then it is retried, and clears if the account behaves.
+    chain.faulty.clear();
+    chain.epoch += BigInt(ClearingNode.HOLD_EPOCHS);
+    await node.refreshAll();
+    const retried = await node.settleEpoch();
+    expect(retried).toMatchObject({ vouchers: 1, gross: 7_000n });
+    expect(node.held.size).toBe(0);
+  });
+
+  it("handles a faulty session and an insolvent payer in the same batch", async () => {
+    const [a, b, c, d] = [chain.agent(1_000_000n), chain.agent(1_000_000n), chain.agent(1_000_000n), chain.agent(0n)];
+    await accept(voucher(a, d, 1_000n));
+    await accept(voucher(b, d, 2_000n));
+    await accept(voucher(c, d, 3_000n));
+    chain.faulty.add(a.session.address.toLowerCase());
+    chain.insolvent.add(b.member.toLowerCase());
+    const rec = await node.settleEpoch();
+    expect(chain.submitted[0].map((v) => v.payer)).toEqual([c.member]);
+    expect(rec).toMatchObject({ vouchers: 1, gross: 3_000n });
+    expect(node.pendingOut(a.member)).toBe(1_000n);
+    expect(node.pendingOut(b.member)).toBe(2_000n);
+  });
+
+  it("holds no one when no single voucher is to blame, and reports the failure", async () => {
+    const payee = chain.agent(0n);
+    for (let i = 0; i < 4; i++) await accept(voucher(chain.agent(1_000_000n), payee, 1_000n));
+    chain.failAbove = 2;
+    const events: string[] = [];
+    const off = listen((e) => void events.push(e.type));
+    expect(await node.settleEpoch()).toBeNull();
+    off();
+    expect(chain.submitted).toHaveLength(0);
+    expect(node.held.size).toBe(0);
+    expect(events).toContain("epoch-failed");
+    expect(node.latest.size).toBe(4);
+  });
+});
+
 describe("keeper gas floor", () => {
   it("holds settlement below the floor, keeps the vouchers, and resumes after a top-up", async () => {
     const [a, b] = [chain.agent(1_000_000n), chain.agent(0n)];
