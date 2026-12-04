@@ -3,6 +3,7 @@ import { REASON_TEXT, action, adminToken, getJSON, setAdminToken, useEvents, use
 import { Scene } from "../landing/Scene";
 import { AGENTS, EXPLORER, fmt, useCountUp, type AgentId, type Listener } from "../landing/live";
 import { AgentIcon, Arrow, Check, Cross, Glyph, Logo } from "../landing/Icons";
+import { AgentDrawer, EpochDrawer, type DrawerTarget } from "./Drawers";
 
 type Tab = "live" | "evidence";
 const units = (s: string | number) => Number(s) / 1e6;
@@ -30,6 +31,10 @@ export function Floor() {
   const listeners = useRef(new Set<Listener>());
   const balances = useRef(new Map<string, number[]>());
   const tid = useRef(0);
+  const [drawer, setDrawer] = useState<DrawerTarget | null>(null);
+  const closeDrawer = useCallback(() => setDrawer(null), []);
+  const openEpoch = useCallback((epoch: number) => setDrawer({ kind: "epoch", epoch }), []);
+  const openAgent = useCallback((id: string) => setDrawer({ kind: "agent", id }), []);
 
   useEffect(() => {
     let alive = true;
@@ -107,16 +112,18 @@ export function Floor() {
           <NetworkCard cfg={cfg} state={state} listen={listen} />
           <NettedCard state={state} />
           <GasCard cfg={cfg} state={state} />
-          <EpochBars cfg={cfg} state={state} />
+          <EpochBars cfg={cfg} state={state} onOpen={openEpoch} />
           <ClockCard cfg={cfg} state={state} />
           <FlowMatrix state={state} />
-          <AgentsStrip state={state} history={balances.current} />
-          <Activity log={log} state={state} />
+          <AgentsStrip state={state} history={balances.current} onOpen={openAgent} />
+          <Activity log={log} state={state} onEpoch={openEpoch} />
         </main>
       ) : (
         <EvidenceView cfg={cfg} state={state} log={log} />
       )}
       <Dock cfg={cfg} state={state} toast={toast} />
+      {drawer?.kind === "epoch" && <EpochDrawer key={drawer.epoch} cfg={cfg} epoch={drawer.epoch} onClose={closeDrawer} />}
+      {drawer?.kind === "agent" && <AgentDrawer key={drawer.id} cfg={cfg} id={drawer.id} onClose={closeDrawer} onEpoch={openEpoch} />}
       <div className="fl-toasts" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`fl-toast ${t.tone}`}>
@@ -261,7 +268,7 @@ function GasCard({ cfg, state }: { cfg: Config; state: State | null }) {
   );
 }
 
-function EpochBars({ cfg, state }: { cfg: Config; state: State | null }) {
+function EpochBars({ cfg, state, onOpen }: { cfg: Config; state: State | null; onOpen: (epoch: number) => void }) {
   const rows = (state?.epochs ?? []).slice(-28);
   const max = Math.max(...rows.map((r) => r.payments), 1);
   const total = useCountUp(Number(state?.totals.payments ?? 0));
@@ -277,18 +284,18 @@ function EpochBars({ cfg, state }: { cfg: Config; state: State | null }) {
           const n = units(r.netMoved);
           const active = hover === i || (hover === null && i === rows.length - 1);
           return (
-            <a
+            <button
               key={r.txHash}
-              href={`${EXPLORER}/tx/${r.txHash}`}
-              target="_blank"
-              rel="noreferrer"
+              type="button"
               className={`fl-bar ${active ? "on" : ""}`}
               onMouseEnter={() => setHover(i)}
+              onFocus={() => setHover(i)}
+              onClick={() => onOpen(r.epoch)}
               style={{ ["--h" as string]: `${Math.max(4, (r.payments / max) * 100)}%`, ["--net" as string]: `${g > 0 ? (n / g) * 100 : 0}%` }}
-              aria-label={`Epoch ${r.epoch}: ${r.payments} payments`}
+              aria-label={`Epoch ${r.epoch}: ${r.payments} payments. Open details`}
             >
               <span />
-            </a>
+            </button>
           );
         })}
         {h && (
@@ -299,7 +306,7 @@ function EpochBars({ cfg, state }: { cfg: Config; state: State | null }) {
               transform: `translateX(-${Math.round(10 + (((hover ?? rows.length - 1) + 0.5) / rows.length) * 80)}%)`,
             }}
           >
-            <b>#{h.epoch}</b> {fmt.int(h.payments)} <Arrow dir="e" size={10} /> 1 tx
+            <b>#{h.epoch}</b> {fmt.int(h.payments)} <Arrow dir="e" size={10} /> 1 tx <span className="fl-tip-h">· open</span>
           </div>
         )}
       </div>
@@ -433,7 +440,7 @@ function Spark({ data, color }: { data: number[]; color: string }) {
   );
 }
 
-function AgentsStrip({ state, history }: { state: State | null; history: Map<string, number[]> }) {
+function AgentsStrip({ state, history, onOpen }: { state: State | null; history: Map<string, number[]>; onOpen: (id: string) => void }) {
   return (
     <section className="fl-agents" aria-label="Agents">
       {(state?.agents ?? []).map((a) => {
@@ -443,7 +450,21 @@ function AgentsStrip({ state, history }: { state: State | null; history: Map<str
         const status = a.sessionFrozen ? "frozen" : a.sessionRevoked ? "revoked" : a.sessionLive ? "live" : "off";
         const used = 25 - units(a.sessionRemaining);
         return (
-          <article key={a.id} className={`fl-agent ${status}`} style={{ ["--c" as string]: m.color }}>
+          <article
+            key={a.id}
+            className={`fl-agent ${status}`}
+            style={{ ["--c" as string]: m.color }}
+            role="button"
+            tabIndex={0}
+            aria-label={`${m.name}: open details`}
+            onClick={() => onOpen(a.id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onOpen(a.id);
+              }
+            }}
+          >
             <div className="fl-agent-top">
               <span className="fl-agent-i">
                 <AgentIcon id={isAgent(a.id) || a.id === "claude" ? (a.id as AgentId) : "claude"} size={18} />
@@ -479,7 +500,7 @@ function AgentsStrip({ state, history }: { state: State | null; history: Map<str
   );
 }
 
-function Activity({ log, state }: { log: FeedEvent[]; state: State | null }) {
+function Activity({ log, state, onEpoch }: { log: FeedEvent[]; state: State | null; onEpoch: (epoch: number) => void }) {
   const rows = useMemo(() => {
     // Live events, plus settlements from before this page opened.
     const seen = new Set(log.flatMap((e) => (e.type === "epoch" ? [e.epoch] : [])));
@@ -505,9 +526,9 @@ function Activity({ log, state }: { log: FeedEvent[]; state: State | null }) {
             <span className="fl-ev-i">{e.type === "refused" || (e.type === "notice" && e.level !== "info") || e.type === "epoch-failed" ? <Cross size={11} /> : <Check size={11} />}</span>
             <span className="fl-ev-t">
               {e.type === "epoch" && (
-                <>
+                <button type="button" className="fl-ev-open" onClick={() => onEpoch(e.epoch)}>
                   Epoch {e.epoch} <b className="mono">{fmt.int(e.payments)}</b> <Arrow dir="e" size={10} /> 1 tx
-                </>
+                </button>
               )}
               {e.type === "refused" && (
                 <>
