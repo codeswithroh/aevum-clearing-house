@@ -3,6 +3,7 @@ import {
   encodeAbiParameters,
   encodeErrorResult,
   encodeEventTopics,
+  encodeFunctionData,
   getAddress,
   keccak256,
   toHex,
@@ -193,6 +194,9 @@ export class FakeChain {
   /** The keeper's native balance (wei) that the node's gas floor reads. */
   keeperGas = 10n ** 18n;
 
+  /** Settlement transactions by hash: calldata and receipt, for `getTransaction` / `getTransactionReceipt`. */
+  readonly txs = new Map<string, { input: Hex; receipt: { status: string; transactionHash: Hex; blockNumber: bigint; gasUsed: bigint; logs: unknown[] } }>();
+
   ctx(): Ctx {
     let pendingReceipt: unknown[] = [];
     const pub = {
@@ -206,20 +210,29 @@ export class FakeChain {
         this.simulateSettle(p.args[0] as { payer: Address; session: Address }[]);
         return { request: p };
       },
-      waitForTransactionReceipt: async ({ hash }: { hash: Hex }) => ({
+      waitForTransactionReceipt: async ({ hash }: { hash: Hex }) => this.txs.get(hash)?.receipt ?? {
         status: "success",
         transactionHash: hash,
         blockNumber: 100n + this.epoch,
         gasUsed: 50_000n,
         logs: pendingReceipt,
-      }),
+      },
+      getTransactionReceipt: async ({ hash }: { hash: Hex }) => this.txs.get(hash)!.receipt,
+      getTransaction: async ({ hash }: { hash: Hex }) => ({ hash, input: this.txs.get(hash)!.input }),
+      getBlock: async ({ blockNumber }: { blockNumber: bigint }) => ({ number: blockNumber, timestamp: 1_765_000_000n + blockNumber }),
     };
     const keeperWallet = {
       account: privateKeyToAccount(generatePrivateKey()),
       writeContract: async (p: { args: readonly unknown[] }) => {
         const [vs, sigs] = p.args as [Omit<SignedVoucher, "signature">[], Hex[]];
         pendingReceipt = this.applySettle(vs.map((v, i) => ({ ...v, signature: sigs[i] })));
-        return keccak256(toHex(`settle-${this.epoch}`));
+        const hash = keccak256(toHex(`settle-${this.epoch}`));
+        const logs = (pendingReceipt as { address: Address }[]).map((l) => ({ ...l, transactionHash: hash }));
+        this.txs.set(hash, {
+          input: encodeFunctionData({ abi: clearingHouseAbi, functionName: "settle", args: [vs as never, sigs] }),
+          receipt: { status: "success", transactionHash: hash, blockNumber: 100n + this.epoch, gasUsed: 50_000n, logs },
+        });
+        return hash;
       },
     };
     return {

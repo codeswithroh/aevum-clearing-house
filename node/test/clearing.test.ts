@@ -327,6 +327,45 @@ describe("faulty vouchers (non-Insolvent simulation failures)", () => {
   });
 });
 
+describe("epoch detail", () => {
+  it("rebuilds vouchers, signatures and nets of a settled epoch from its tx alone", async () => {
+    const [a, b, c] = [chain.agent(1_000_000n), chain.agent(1_000_000n), chain.agent(1_000_000n)];
+    const ab = await voucher(a, b, 5_000n, 2n);
+    await accept(ab);
+    await accept(voucher(b, c, 3_000n));
+    await accept(voucher(c, a, 4_000n));
+    const rec = await node.settleEpoch();
+    expect(rec).not.toBeNull();
+
+    const fresh = new ClearingNode(chain.ctx());
+    fresh.epochIndex.set(rec!.epoch, { txHash: rec!.txHash, blockNumber: rec!.blockNumber });
+    const d = await fresh.epochDetail(rec!.epoch);
+    expect(d).not.toBeNull();
+    expect(d!.vouchers).toHaveLength(3);
+    expect(d!.vouchers.every((v) => v.status === "cleared" && v.signature)).toBe(true);
+    const first = d!.vouchers.find((v) => v.payer === a.member)!;
+    expect(first).toMatchObject({ payee: b.member, cumulative: 5_000n, calls: 2n, amount: 5_000n, newCalls: 2n, signature: ab.signature });
+    // Nets come from the logs and sum to zero: a −1000, b +2000, c −1000.
+    expect(d!.nets.reduce((s, x) => s + x.net, 0n)).toBe(0n);
+    expect(Object.fromEntries(d!.nets.map((x) => [x.member, x.net]))).toEqual({ [a.member]: -1_000n, [b.member]: 2_000n, [c.member]: -1_000n });
+    expect(d!.gross).toBe(12_000n);
+    expect(await fresh.epochDetail(999)).toBeNull();
+  });
+
+  it("tracks each member's net per epoch", async () => {
+    const [a, b] = [chain.agent(1_000_000n), chain.agent(0n)];
+    await accept(voucher(a, b, 2_000n));
+    const r1 = await node.settleEpoch();
+    await accept(voucher(a, b, 5_000n, 2n));
+    const r2 = await node.settleEpoch();
+    expect(node.netHistory.get(b.member.toLowerCase())).toEqual([
+      { epoch: r1!.epoch, net: 2_000n },
+      { epoch: r2!.epoch, net: 3_000n },
+    ]);
+    expect(node.netHistory.get(a.member.toLowerCase())!.map((r) => r.net)).toEqual([-2_000n, -3_000n]);
+  });
+});
+
 describe("keeper gas floor", () => {
   it("holds settlement below the floor, keeps the vouchers, and resumes after a top-up", async () => {
     const [a, b] = [chain.agent(1_000_000n), chain.agent(0n)];

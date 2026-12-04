@@ -119,6 +119,18 @@ export interface LiveAgent {
   client: AchClient;
   stats: { bought: number; sold: number; spent: bigint; earned: bigint; refused: number; lastError?: string };
   memory: string[]; // last things it bought, used to compose its own product
+  /** Per counterparty and service: what it bought and sold since the node started. */
+  ledger: {
+    bought: Record<string, { count: number; amount: bigint }>;
+    sold: Record<string, { count: number; amount: bigint }>;
+    refusals: { at: number; to: string; service: string; reason: string }[];
+  };
+}
+
+function tally(book: Record<string, { count: number; amount: bigint }>, key: string, amount: bigint) {
+  const row = (book[key] ??= { count: 0, amount: 0n });
+  row.count += 1;
+  row.amount += amount;
 }
 
 export class Economy {
@@ -156,6 +168,7 @@ export class Economy {
         client,
         stats: { bought: 0, sold: 0, spent: 0n, earned: 0n, refused: 0 },
         memory: [],
+        ledger: { bought: {}, sold: {}, refusals: [] },
       });
     }
   }
@@ -228,12 +241,16 @@ export class Economy {
       a.stats.spent += BigInt(r.amount);
       seller.stats.sold += 1;
       seller.stats.earned += BigInt(r.amount);
+      tally(a.ledger.bought, `${choice.agent}/${choice.service}`, BigInt(r.amount));
+      tally(seller.ledger.sold, `${a.def.id}/${choice.service}`, BigInt(r.amount));
       a.memory.push(`${seller.def.name}: ${JSON.stringify(body.result).slice(0, 120)}`);
       if (a.memory.length > 8) a.memory.shift();
     } catch (e) {
       a.stats.refused += 1;
       const reason = e instanceof PaymentRefused ? e.reason : "error";
       a.stats.lastError = e instanceof Error ? e.message : String(e);
+      a.ledger.refusals.push({ at: Date.now(), to: choice.agent, service: choice.service, reason });
+      if (a.ledger.refusals.length > 20) a.ledger.refusals.shift();
       bus.publish({
         type: "refused",
         from: a.def.id,

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import {
   BaseError,
   ContractFunctionRevertedError,
+  decodeFunctionData,
   getAddress,
   parseEventLogs,
   recoverTypedDataAddress,
@@ -68,6 +69,38 @@ export interface EpochRecord {
   gasUsed: bigint;
 }
 
+export interface EpochVoucher {
+  payer: Address;
+  payee: Address;
+  session: Address;
+  cumulative: bigint;
+  calls: bigint;
+  signature: Hex | null;
+  /** What this voucher moved in this epoch (the increase over what had cleared), if it cleared. */
+  amount: bigint;
+  newCalls: bigint;
+  status: "cleared" | "rejected";
+  reason?: string;
+}
+
+/** Everything about one settlement, rebuilt from its transaction: calldata, receipt and block. */
+export interface EpochDetail {
+  epoch: number;
+  txHash: Hex;
+  blockNumber: bigint;
+  timestamp: number;
+  settler: Address;
+  gasUsed: bigint;
+  accepted: number;
+  rejected: number;
+  members: number;
+  gross: bigint;
+  netMoved: bigint;
+  fees: bigint;
+  vouchers: EpochVoucher[];
+  nets: { member: Address; net: bigint }[];
+}
+
 type Decision =
   | { ok: true; increment: bigint; epoch: number; settlesInSeconds: number }
   | { ok: false; reason: string; detail?: string };
@@ -88,6 +121,21 @@ export class ClearingNode {
   readonly members = new Map<string, MemberInfo>();
   readonly sessions = new Map<string, SessionInfo>();
   readonly epochs: EpochRecord[] = [];
+  /** Every settled epoch this node knows of (from history and its own settlements): where its tx is. */
+  readonly epochIndex = new Map<number, { txHash: Hex; blockNumber: bigint }>();
+  private readonly detailCache = new Map<number, EpochDetail>();
+  /** Net change per member per settled epoch (from `Cleared` events), newest last, 60 kept. */
+  readonly netHistory = new Map<string, { epoch: number; net: bigint }[]>();
+
+  private recordNet(member: string, epoch: number, delta: bigint) {
+    const key = member.toLowerCase();
+    const rows = this.netHistory.get(key) ?? [];
+    const last = rows.at(-1);
+    if (last && last.epoch === epoch) last.net += delta;
+    else rows.push({ epoch, net: delta });
+    if (rows.length > 60) rows.shift();
+    this.netHistory.set(key, rows);
+  }
   readonly totals = { payments: 0n, gross: 0n, netMoved: 0n, gasUsed: 0n, vouchers: 0n, epochs: 0 };
   private settling = false;
   private timer: NodeJS.Timeout | null = null;
@@ -216,9 +264,15 @@ export class ClearingNode {
       getLogsChunked(this.ctx.pub, { address: c.address, event: clearedEvent as never, fromBlock: from }),
     ]);
     const callsByEpoch = new Map<number, bigint>();
-    for (const l of cleared as unknown as { args: { epoch: bigint; calls: bigint } }[]) {
+    this.netHistory.clear();
+    for (const l of cleared as unknown as { args: { epoch: bigint; calls: bigint; payer: Address; payee: Address; amount: bigint } }[]) {
       const e = Number(l.args.epoch);
       callsByEpoch.set(e, (callsByEpoch.get(e) ?? 0n) + l.args.calls);
+      this.recordNet(l.args.payer, e, -l.args.amount);
+      this.recordNet(l.args.payee, e, l.args.amount);
+    }
+    for (const l of settled as unknown as { args: { epoch: bigint }; transactionHash: Hex; blockNumber: bigint }[]) {
+      this.epochIndex.set(Number(l.args.epoch), { txHash: l.transactionHash, blockNumber: l.blockNumber });
     }
     const recent = (settled as unknown as { args: { epoch: bigint; accepted: number; rejected: number; gross: bigint; netMoved: bigint }; transactionHash: Hex; blockNumber: bigint }[]).slice(-50);
     const receipts = await Promise.all(recent.map((l) => this.ctx.pub.getTransactionReceipt({ hash: l.transactionHash })));
@@ -381,6 +435,111 @@ export class ClearingNode {
     this.dirty = true;
     const settlesInSeconds = Math.max(0, Math.ceil((this.nextEpochAt - Date.now()) / 1000));
     return { ok: true, increment, epoch: this.onchainEpoch + 1, settlesInSeconds };
+  }
+
+  // ───────────────────────────── epoch detail ─────────────────────────────
+
+  /**
+   * One settled epoch in full, from the chain only: the vouchers and signatures come from the
+   * `settle` calldata, amounts and rejections from the receipt's logs. Nothing here trusts the
+   * node's memory, so anyone can recompute it from the tx hash. Returns null for unknown epochs.
+   */
+  async epochDetail(n: number): Promise<EpochDetail | null> {
+    const hit = this.detailCache.get(n);
+    if (hit) return hit;
+    const where = this.epochIndex.get(n);
+    if (!where) return null;
+    const [tx, receipt] = await Promise.all([
+      this.ctx.pub.getTransaction({ hash: where.txHash }),
+      this.ctx.pub.getTransactionReceipt({ hash: where.txHash }),
+    ]);
+    const block = await this.ctx.pub.getBlock({ blockNumber: receipt.blockNumber });
+
+    let signed: { v: { payer: Address; payee: Address; session: Address; cumulative: bigint; calls: bigint }; sig: Hex }[] = [];
+    try {
+      const call = decodeFunctionData({ abi: clearingHouseAbi, data: tx.input });
+      if (call.functionName === "settle") {
+        const [vs, sigs] = call.args as unknown as [
+          { payer: Address; payee: Address; session: Address; cumulative: bigint; calls: bigint }[],
+          Hex[],
+        ];
+        signed = vs.map((v, i) => ({ v, sig: sigs[i] }));
+      }
+    } catch {
+      // Settled through another contract (a multicall, a smart account): fall back to the logs.
+    }
+
+    const logs = parseEventLogs({ abi: clearingHouseAbi, logs: receipt.logs }).filter(
+      (l) => l.address.toLowerCase() === this.ctx.d.clearingHouse.toLowerCase(),
+    );
+    const clearedBy = new Map<string, { amount: bigint; calls: bigint; session: Address }>();
+    const rejectedBy = new Map<string, { reason: string; session: Address }>();
+    let summary: EpochDetail | null = null;
+    const nets = new Map<string, bigint>();
+    for (const log of logs) {
+      if (log.eventName === "Cleared" && Number(log.args.epoch) === n) {
+        const a = log.args;
+        clearedBy.set(k(a.payer, a.payee), { amount: a.amount, calls: a.calls, session: a.session });
+        nets.set(getAddress(a.payer), (nets.get(getAddress(a.payer)) ?? 0n) - a.amount);
+        nets.set(getAddress(a.payee), (nets.get(getAddress(a.payee)) ?? 0n) + a.amount);
+      } else if (log.eventName === "VoucherRejected" && Number(log.args.epoch) === n) {
+        const a = log.args;
+        rejectedBy.set(k(a.payer, a.payee), { reason: REJECT_REASONS[a.reason] ?? String(a.reason), session: a.session });
+      } else if (log.eventName === "EpochSettled" && Number(log.args.epoch) === n) {
+        const a = log.args;
+        summary = {
+          epoch: n,
+          txHash: where.txHash,
+          blockNumber: receipt.blockNumber,
+          timestamp: Number(block.timestamp),
+          settler: a.settler,
+          gasUsed: receipt.gasUsed,
+          accepted: a.accepted,
+          rejected: a.rejected,
+          members: a.members,
+          gross: a.gross,
+          netMoved: a.netMoved,
+          fees: a.fees,
+          vouchers: [],
+          nets: [],
+        };
+      }
+    }
+    if (!summary) return null;
+
+    if (signed.length > 0) {
+      summary.vouchers = signed.map(({ v, sig }) => {
+        const c = clearedBy.get(k(v.payer, v.payee));
+        const r = rejectedBy.get(k(v.payer, v.payee));
+        return {
+          payer: getAddress(v.payer),
+          payee: getAddress(v.payee),
+          session: getAddress(v.session),
+          cumulative: v.cumulative,
+          calls: v.calls,
+          signature: sig,
+          amount: c?.amount ?? 0n,
+          newCalls: c?.calls ?? 0n,
+          status: c ? "cleared" : "rejected",
+          reason: c ? undefined : (r?.reason ?? "no_increase"),
+        };
+      });
+    } else {
+      summary.vouchers = [
+        ...[...clearedBy].map(([key, c]) => {
+          const [payer, payee] = key.split("|") as [Address, Address];
+          return { payer: getAddress(payer), payee: getAddress(payee), session: c.session, cumulative: 0n, calls: 0n, signature: null, amount: c.amount, newCalls: c.calls, status: "cleared" as const };
+        }),
+        ...[...rejectedBy].map(([key, r]) => {
+          const [payer, payee] = key.split("|") as [Address, Address];
+          return { payer: getAddress(payer), payee: getAddress(payee), session: r.session, cumulative: 0n, calls: 0n, signature: null, amount: 0n, newCalls: 0n, status: "rejected" as const, reason: r.reason };
+        }),
+      ];
+    }
+    summary.nets = [...nets].map(([member, net]) => ({ member: member as Address, net })).sort((a, b) => (a.net < b.net ? -1 : a.net > b.net ? 1 : 0));
+    this.detailCache.set(n, summary);
+    if (this.detailCache.size > 300) this.detailCache.delete(this.detailCache.keys().next().value!);
+    return summary;
   }
 
   // ───────────────────────────── faulty-voucher isolation ─────────────────────────────
@@ -554,6 +713,8 @@ export class ClearingNode {
           clearedCalls += a.calls;
           nets.set(a.payer, (nets.get(a.payer) ?? 0n) - a.amount);
           nets.set(a.payee, (nets.get(a.payee) ?? 0n) + a.amount);
+          this.recordNet(a.payer, Number(a.epoch), -a.amount);
+          this.recordNet(a.payee, Number(a.epoch), a.amount);
         } else if (log.eventName === "VoucherRejected") {
           const a = log.args;
           const reason = REJECT_REASONS[a.reason] ?? String(a.reason);
@@ -602,6 +763,7 @@ export class ClearingNode {
       };
       this.epochs.push(rec);
       if (this.epochs.length > 200) this.epochs.shift();
+      this.epochIndex.set(rec.epoch, { txHash: hash, blockNumber: rec.blockNumber });
       this.totals.payments += BigInt(rec.payments);
       this.totals.gross += rec.gross;
       this.totals.netMoved += rec.netMoved;

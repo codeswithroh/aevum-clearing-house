@@ -312,6 +312,81 @@ app.get("/api/state", (c) => {
   });
 });
 
+/** One settled epoch rebuilt from its transaction: vouchers + signatures from calldata, nets from logs. */
+app.get("/api/epochs/:n", async (c) => {
+  const n = Number(c.req.param("n"));
+  if (!Number.isInteger(n) || n < 1) return c.json({ error: "epoch must be a positive integer" }, 400);
+  try {
+    const e = await node.epochDetail(n);
+    if (!e) return c.json({ error: `epoch ${n} not found` }, 404);
+    const label = (addr: string) => idOf(addr);
+    return c.json(
+      JSON.parse(
+        jsonStringify({
+          ...e,
+          perCallGasEquivalent: (BigInt(e.vouchers.reduce((s, v) => s + Number(v.newCalls), 0)) * PER_CALL_GAS).toString(),
+          vouchers: e.vouchers.map((v) => ({ ...v, from: label(v.payer), to: label(v.payee) })),
+          nets: e.nets.map((x) => ({ ...x, id: label(x.member) })),
+        }),
+      ),
+    );
+  } catch (err) {
+    return c.json({ error: (err as { shortMessage?: string }).shortMessage ?? (err as Error).message }, 502);
+  }
+});
+
+/** One agent in depth: session caps and usage, what it bought and sold, refusals, net per epoch. */
+app.get("/api/agents/:id", (c) => {
+  const a = eco.agents.get(c.req.param("id"));
+  if (!a) return c.json({ error: "no such agent" }, 404);
+  const m = node.members.get(a.owner.address.toLowerCase());
+  const s = node.sessions.get(a.session.address.toLowerCase());
+  const rows = (book: Record<string, { count: number; amount: bigint }>) =>
+    Object.entries(book)
+      .map(([key, r]) => {
+        const [party, service] = key.split("/");
+        return { party, service, count: r.count, amount: r.amount.toString() };
+      })
+      .sort((x, y) => y.count - x.count);
+  return c.json({
+    id: a.def.id,
+    name: a.def.name,
+    role: a.def.role,
+    owner: a.owner.address,
+    session: a.session.address,
+    agentId: (m?.agentId ?? 0n).toString(),
+    registry: ctx.d.registry,
+    balance: (m?.balance ?? 0n).toString(),
+    grossPaid: (m?.grossPaid ?? 0n).toString(),
+    grossReceived: (m?.grossReceived ?? 0n).toString(),
+    headroom: node.headroom(a.owner.address).toString(),
+    sells: a.def.sells.map((x) => ({ id: x.id, price: x.price.toString(), description: x.description })),
+    caps: s
+      ? {
+          live: node.sessionLive(s),
+          frozen: s.frozen,
+          revoked: s.revokedAt !== 0n,
+          expiresAt: Number(s.expiresAt),
+          registeredPayeesOnly: s.registeredPayeesOnly,
+          maxPerCall: s.maxPerCall.toString(),
+          period: s.period,
+          periodCap: s.periodCap.toString(),
+          periodSpent: s.periodSpent.toString(),
+          lifetimeCap: s.lifetimeCap.toString(),
+          spent: s.spent.toString(),
+          pending: node.pendingOut(a.owner.address).toString(),
+          remaining: node.sessionRemaining(s.key).toString(),
+          strikes: s.strikes,
+          held: node.held.has(s.key.toLowerCase()),
+        }
+      : null,
+    bought: rows(a.ledger.bought),
+    sold: rows(a.ledger.sold),
+    refusals: a.ledger.refusals.slice().reverse(),
+    netHistory: (node.netHistory.get(a.owner.address.toLowerCase()) ?? []).map((r) => ({ epoch: r.epoch, net: r.net.toString() })),
+  });
+});
+
 // ECONOMY_MODE=watched: agents trade only while someone has the dashboard open (plus a short grace
 // period), so a public node doesn't spend the keeper's gas on an empty room. An owner's Pause wins.
 const watched = process.env.ECONOMY_MODE === "watched";
