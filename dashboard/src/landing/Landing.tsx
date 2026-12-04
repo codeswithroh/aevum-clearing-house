@@ -7,6 +7,7 @@ import { Steps } from "./Steps";
 import { Controls } from "./Controls";
 import { Proof } from "./Proof";
 import { Developers } from "./Developers";
+import { Try402 } from "./Try402";
 
 export function Landing() {
   const live = useLive();
@@ -163,6 +164,7 @@ export function Landing() {
             </h2>
           </div>
           <Developers />
+          <Try402 />
           <div className="dev-more reveal">
             <a className="btn ghost" href="/docs">
               Read the docs <Arrow dir="e" />

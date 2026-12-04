@@ -2257,3 +2257,140 @@ input[type="range"]:focus-visible {
   justify-content: center;
   margin-top: 28px;
 }
+
+/* Try a real 402 */
+.try402 {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: 28px;
+  padding: 28px;
+  border-radius: var(--r-xl);
+  background: linear-gradient(160deg, var(--blue-soft), #f3f6ff 60%, var(--surface));
+  border: 1px solid var(--blue-mist);
+}
+.try402-side h3 {
+  margin: 10px 0 10px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(30px, 3.4vw, 40px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.try402-side h3 em {
+  color: var(--blue-deep);
+}
+.try402-side p {
+  margin: 0 0 20px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.try402-side .btn[disabled] {
+  opacity: 0.7;
+  cursor: progress;
+}
+.try402-curl {
+  display: block;
+  margin-top: 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.try402-ms {
+  margin-left: auto;
+  font-size: 12px;
+  color: #9fe3c4;
+}
+.try402-body {
+  padding: 18px 22px 22px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: #d5ddfa;
+  min-height: 220px;
+}
+.try402-hint {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #6f7da8;
+}
+.try402-err {
+  margin: 0;
+  color: #ff9aa8;
+  font-family: var(--sans);
+}
+.try402-raw {
+  margin: 6px 0 14px;
+  color: #6f7da8;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.try402-raw span {
+  color: #9fb2e8;
+}
+.try402-fields {
+  margin: 0;
+  display: grid;
+  gap: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.try402-fields > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  animation: rise 0.5s var(--ease) both;
+}
+.try402-fields dt {
+  color: #8fb0ff;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.try402-fields dd {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.try402-fields dd b {
+  font-weight: 500;
+  color: #ffc98a;
+  overflow-wrap: anywhere;
+}
+.try402-fields dd span {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  color: #aab6dc;
+}
+.try402-next {
+  margin: 14px 0 0;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: #aab6dc;
+}
+.try402-next b,
+.try402-next .mono {
+  color: #9fe3c4;
+}
+@media (max-width: 980px) {
+  .try402 {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+}
+@media (max-width: 560px) {
+  .try402-fields > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .try402-body {
+    padding: 16px;
+  }
+}
