@@ -537,6 +537,16 @@ em {
 }
 .ticker-stack {
   left: 0;
+  display: block;
+  height: 190px;
+}
+/* Rows sit at fixed slots placed with translate, so new payments never shift layout. */
+.ticker-stack .tk {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  translate: 0 calc(var(--i, 0) * 46px);
 }
 .receipts {
   right: 0;

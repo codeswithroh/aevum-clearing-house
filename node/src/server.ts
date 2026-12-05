@@ -455,7 +455,9 @@ if (existsSync(dist)) {
   app.get("/app", (c) => c.html(readFileSync(resolve(dist, "app.html"), "utf8")));
   app.get("/docs", (c) => c.html(readFileSync(resolve(dist, "docs.html"), "utf8")));
   app.use("/*", serveStatic({ root: dist }));
-  app.get("*", (c) => c.html(readFileSync(resolve(dist, "index.html"), "utf8")));
+  app.get("/api/*", (c) => c.json({ error: "no such endpoint" }, 404));
+  const notFound = resolve(dist, existsSync(resolve(dist, "404.html")) ? "404.html" : "index.html");
+  app.get("*", (c) => c.html(readFileSync(notFound, "utf8"), 404));
 } else {
   app.get("/", (c) => c.text("ACH node is running. Build the dashboard with `pnpm --filter dashboard build`."));
 }

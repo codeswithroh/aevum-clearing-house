@@ -312,11 +312,11 @@ export function Scene({ live, listen, chrome = true }: { live: Pick<Live, "onlin
 
       {/* left: what just happened */}
       {chrome && <ol className="ticker-stack" aria-label="Latest payments">
-        {ticker.map((p) => {
+        {ticker.map((p, i) => {
           const a = BY_ID.get(p.from)!;
           const b = BY_ID.get(p.to)!;
           return (
-            <li key={p.key} className="tk">
+            <li key={p.key} className="tk" style={{ ["--i" as string]: i }}>
               <span className="tk-dot" style={{ background: a.color }} />
               <span>
                 <b>{a.name}</b> paid <b>{b.name}</b>
