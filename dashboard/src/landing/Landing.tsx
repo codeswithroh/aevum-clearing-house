@@ -61,11 +61,11 @@ export function Landing() {
               <span className="pulse-dot" />
               {live.online ? (
                 <>
-                  Live on QDay Aevum testnet <span className="sep" /> {fmt.int(live.totals.payments)} payments cleared
+                  <span>Live on QDay Aevum testnet</span> <span className="sep" /> <span>{fmt.int(live.totals.payments)} payments cleared</span>
                 </>
               ) : (
                 <>
-                  Built on QDay Aevum testnet <span className="sep" /> {live.loaded ? "node asleep, showing a replay" : "connecting"}
+                  <span>Built on QDay Aevum testnet</span> <span className="sep" /> <span>{live.loaded ? "node asleep, showing a replay" : "connecting"}</span>
                 </>
               )}
             </a>

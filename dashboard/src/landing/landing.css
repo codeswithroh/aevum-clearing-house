@@ -2410,3 +2410,18 @@ input[type="range"]:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+
+/* Each half of the hero status pill stays on one line; on phones the second half drops below. */
+.live-pill > span:not(.pulse-dot):not(.sep) {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .live-pill {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+  }
+  .live-pill .sep {
+    display: none;
+  }
+}
