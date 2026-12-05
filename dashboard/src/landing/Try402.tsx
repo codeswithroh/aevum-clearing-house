@@ -61,7 +61,12 @@ export function Try402() {
     try {
       const res = await fetch(nodeUrl(PATH), { method: "POST" });
       const header = res.headers.get("PAYMENT-REQUIRED");
-      if (!header) throw new Error(`got ${res.status} without a PAYMENT-REQUIRED header`);
+      if (!header)
+        throw new Error(
+          res.status >= 500
+            ? `The node answered ${res.status}: it is restarting or asleep. Try again in a few seconds, or run the curl line below.`
+            : `The node answered ${res.status} without a PAYMENT-REQUIRED header.`,
+        );
       setR({ kind: "ok", status: res.status, ms: Math.round(performance.now() - t0), header, body: decode(header) });
     } catch (e) {
       setR({ kind: "error", message: e instanceof TypeError ? "The node did not answer. It may be waking up; try again in a few seconds." : (e as Error).message });

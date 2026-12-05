@@ -99,8 +99,18 @@ export function Floor() {
     return (
       <div className="fl-boot">
         <Logo size={40} />
-        <p>{offline ? "The clearing node is asleep. Retrying…" : "Connecting to the clearing node…"}</p>
+        <p role="status">{offline ? "The clearing node is asleep. Retrying…" : "Connecting to the clearing node…"}</p>
         <span className="fl-boot-bar" />
+        {offline && (
+          <div className="fl-boot-alt">
+            <span>Meanwhile, the settlements already on Aevum stay checkable:</span>
+            <a href={`https://explorer-test.qday.info/address/0x3a683e4fc5e305475cbd724b5df5abcd74da7daa`} target="_blank" rel="noreferrer">
+              ClearingHouse on the explorer
+            </a>
+            <a href="/docs">Docs</a>
+            <a href="/">Overview</a>
+          </div>
+        )}
       </div>
     );
 

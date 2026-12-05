@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { fmt } from "./live";
 
 const GAS_PER_CALL = 86_000; // one EIP-3009 transfer
-const GAS_PER_VOUCHER = 46_000; // measured on Aevum: 15 vouchers settle for ~750k
+const GAS_PER_VOUCHER = 50_000; // measured on Aevum: 15 vouchers settle for ~750k (README, Performance)
 const GAS_PER_BATCH = 60_000;
 const MAX_VOUCHERS_PER_TX = 200;
 const PARTNERS = 5; // each agent trades with up to five others
@@ -52,7 +52,7 @@ export function Calculator({ netShare }: { netShare: number }) {
         </div>
         <p className="calc-note">
           {fmt.int(m.perHour)} paid calls an hour. Per-call settlement is one EIP-3009 transfer each (86k gas). ACH is measured on the
-          Aevum testnet: about 46k gas per trading pair per epoch, with each agent trading with up to five others.
+          Aevum testnet: about 50k gas per trading pair per epoch, with each agent trading with up to five others.
         </p>
       </div>
 
