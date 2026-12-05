@@ -74,6 +74,29 @@ A complete 60-line merchant is in
 | `encodeVoucher`, `decodeVoucher`, `b64encode`, `b64decode`, `jsonStringify` | wire encoding |
 | `formatUsd`, `parseUsd` | tUSD8 (6 decimals) helpers |
 | `clearingHouseAbi` and other ABIs | read or call the contract with viem |
+| `auditEpoch`, `checkEpoch`, `gatherEvidence`, `verifyVoucherSignature`, `AEVUM_TESTNET` | re-derive a settled epoch from the chain and compare with a node's claim |
+
+## Verify an epoch
+
+The package ships an `ach` command. It fetches a node's record of an epoch, re-reads the settlement
+from the RPC (calldata, events, state one block before) and checks signatures, amounts, nets,
+totals and balance changes. Exit code 0 means every check passed.
+
+```bash
+npx -p @codeswithroh/ach-sdk ach verify-epoch latest
+npx -p @codeswithroh/ach-sdk ach verify-epoch 1007 --rpc https://rpc-test.qday.info --json
+```
+
+In code:
+
+```ts
+import { createPublicClient, http } from "viem";
+import { auditEpoch, AEVUM_TESTNET } from "@codeswithroh/ach-sdk";
+
+const client = createPublicClient({ transport: http(AEVUM_TESTNET.rpc) });
+const audit = await auditEpoch({ epoch: 1007, client });
+console.log(audit.ok, audit.checks);
+```
 
 ## License
 

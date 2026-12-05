@@ -1,37 +1,65 @@
 {
   "name": "@codeswithroh/ach-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "description": "Aevum Clearing House SDK: pay and accept x402 `ach-deferred` with signed vouchers that clear, netted, on Aevum.",
-  "keywords": ["x402", "agents", "payments", "netting", "eip-712", "aevum", "qday", "clearing-house", "erc-8004"],
-  "repository": { "type": "git", "url": "git+https://github.com/codeswithroh/aevum-clearing-house.git", "directory": "packages/ach" },
+  "keywords": [
+    "x402",
+    "agents",
+    "payments",
+    "netting",
+    "eip-712",
+    "aevum",
+    "qday",
+    "clearing-house",
+    "erc-8004"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codeswithroh/aevum-clearing-house.git",
+    "directory": "packages/ach"
+  },
   "homepage": "https://aevum-clearing-house.vercel.app/docs",
   "bugs": "https://github.com/codeswithroh/aevum-clearing-house/issues",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "publishConfig": {
     "access": "public",
+    "bin": { "ach": "./dist/cli.js" },
     "main": "./dist/index.cjs",
     "module": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "exports": {
       ".": {
-        "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-        "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+        "import": {
+          "types": "./dist/index.d.ts",
+          "default": "./dist/index.js"
+        },
+        "require": {
+          "types": "./dist/index.d.cts",
+          "default": "./dist/index.cjs"
+        }
       },
       "./package.json": "./package.json"
     }
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "tsup",
     "prepack": "tsup",
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "cli": "tsx src/cli.ts"
   },
   "peerDependencies": {
     "viem": "^2.58.0"
@@ -39,6 +67,7 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "tsup": "^8.5.0",
+    "tsx": "^4",
     "typescript": "^5.9.0",
     "viem": "^2.58.0",
     "vitest": "^3"
