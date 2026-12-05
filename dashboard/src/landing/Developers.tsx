@@ -169,7 +169,7 @@ export function Developers() {
             )}
           </button>
         </div>
-        <pre className="code" key={t.id}>
+        <pre className="code" key={t.id} tabIndex={0}>
           <code>{highlight(t.code)}</code>
         </pre>
       </div>

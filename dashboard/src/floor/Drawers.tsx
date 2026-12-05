@@ -32,12 +32,12 @@ export function Drawer({ label, onClose, children }: { label: string; onClose: (
   }, [onClose]);
   return (
     <div className="fl-drawer-bg" onClick={onClose}>
-      <aside className="fl-drawer" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
+      <div className="fl-drawer" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
         <button ref={closeRef} className="fl-drawer-x" onClick={onClose} aria-label="Close">
           <Cross size={14} />
         </button>
         {children}
-      </aside>
+      </div>
     </div>
   );
 }
@@ -123,7 +123,7 @@ export function EpochDrawer({ epoch, onClose }: { cfg: Config; epoch: number; on
   const moved = d ? units(d.netMoved) : 0;
   return (
     <Drawer label={`Epoch ${epoch}`} onClose={onClose}>
-      <header className="fl-dr-h">
+      <div className="fl-dr-h">
         <span className="fl-dr-k">Settlement</span>
         <h3>
           Epoch <em>#{epoch}</em>
@@ -133,7 +133,7 @@ export function EpochDrawer({ epoch, onClose }: { cfg: Config; epoch: number; on
             {fmt.short(d.txHash)} <Arrow size={10} />
           </a>
         )}
-      </header>
+      </div>
       {!d ? (
         <Loading error={error} />
       ) : (
@@ -163,7 +163,7 @@ export function EpochDrawer({ epoch, onClose }: { cfg: Config; epoch: number; on
             <h4>
               Vouchers in the batch <span className="fl-dr-n">{d.vouchers.length}</span>
             </h4>
-            <ol className="fl-dr-vouchers">
+            <ol className="fl-dr-vouchers" tabIndex={0} aria-label="Vouchers in this batch">
               {d.vouchers.map((v, i) => (
                 <li key={i} className={v.status}>
                   <span className="fl-dr-pair">
@@ -324,7 +324,7 @@ export function AgentDrawer({ id, onClose, onEpoch }: { cfg: Config; id: string;
   const status = !c ? "off" : c.frozen ? "frozen" : c.revoked ? "revoked" : c.live ? "live" : "off";
   return (
     <Drawer label={`${m.name} details`} onClose={onClose}>
-      <header className="fl-dr-h agent" style={{ ["--c" as string]: m.color }}>
+      <div className="fl-dr-h agent" style={{ ["--c" as string]: m.color }}>
         <span className="fl-dr-ai">
           <AgentIcon id={iconId(id)} size={22} />
         </span>
@@ -333,7 +333,7 @@ export function AgentDrawer({ id, onClose, onEpoch }: { cfg: Config; id: string;
           <h3>{m.name}</h3>
         </div>
         {a && <span className={`fl-pill ${status}`}>{status}</span>}
-      </header>
+      </div>
       {!a ? (
         <Loading error={error} />
       ) : (

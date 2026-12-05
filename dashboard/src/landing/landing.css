@@ -5,11 +5,11 @@
   --surface: #ffffff;
   --ink: #0d1326;
   --ink-2: #364058;
-  --muted: #6b7489;
+  --muted: #5f687c;
   --faint: #9aa3b5;
   --line: #e3e8f2;
   --line-2: #d7deec;
-  --blue: #2f6bff;
+  --blue: #2b64f2;
   --blue-deep: #1a4ad8;
   --blue-soft: #e8efff;
   --blue-mist: #d6e2ff;
@@ -982,7 +982,7 @@ input[type="range"]:focus-visible {
 .step-n {
   font-family: var(--mono);
   font-size: 13px;
-  color: var(--faint);
+  color: var(--muted);
   padding-top: 3px;
 }
 .step.on .step-n {
@@ -2017,7 +2017,7 @@ input[type="range"]:focus-visible {
   color: #ffc98a;
 }
 .tok-c {
-  color: #6f7da8;
+  color: #8290ba;
 }
 
 /* ───────────────────────── finale + footer ───────────────────────── */
@@ -2099,7 +2099,7 @@ input[type="range"]:focus-visible {
   width: 100%;
   margin: 0;
   font-size: 13px;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 /* ───────────────────────── responsive ───────────────────────── */
@@ -2316,7 +2316,7 @@ input[type="range"]:focus-visible {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #6f7da8;
+  color: #8290ba;
 }
 .try402-err {
   margin: 0;
@@ -2325,7 +2325,7 @@ input[type="range"]:focus-visible {
 }
 .try402-raw {
   margin: 6px 0 14px;
-  color: #6f7da8;
+  color: #8290ba;
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2393,4 +2393,10 @@ input[type="range"]:focus-visible {
   .try402-body {
     padding: 16px;
   }
+}
+
+/* Baseline keyboard focus for anything without its own focus style. */
+:where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }

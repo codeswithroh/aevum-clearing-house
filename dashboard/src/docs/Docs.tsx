@@ -52,7 +52,7 @@ export function Docs() {
         </div>
       </header>
 
-      <section className="docs-hero">
+      <section className="docs-hero" aria-label="Introduction">
         <span className="eyebrow">Developer docs</span>
         <h1 className="docs-title">
           Pay per request. <em>Settle the difference.</em>
@@ -168,7 +168,7 @@ function Protocol() {
 
       <div className="docs-two">
         <div className="docs-card">
-          <h4>Headers</h4>
+          <h3>Headers</h3>
           <Table
             head={["Header", "Direction"]}
             rows={[
@@ -180,7 +180,7 @@ function Protocol() {
           <p className="docs-small">Each value is base64 of UTF-8 JSON. Big integers are decimal strings. v1 names (X-PAYMENT) are accepted.</p>
         </div>
         <div className="docs-card">
-          <h4>Cumulative vouchers</h4>
+          <h3>Cumulative vouchers</h3>
           <CumulativeBar />
           <p className="docs-small">
             A voucher says “payer owes payee this much in total”. Only the increase over what already cleared moves, so resubmitting is harmless and
@@ -256,7 +256,7 @@ function Merchant() {
   return c.json({ result: fortune() });
 });`}</Code>
         <div className="docs-card">
-          <h4>The node checks</h4>
+          <h3>The node checks</h3>
           <ul className="checks">
             {CHECKS.map((x) => (
               <li key={x}>
@@ -335,7 +335,7 @@ function Security() {
       </div>
       <details className="docs-card codes">
         <summary>
-          <h4>Refusal codes</h4>
+          <h3>Refusal codes</h3>
           <span className="docs-small">node reason → on-chain reject</span>
         </summary>
         <Table
@@ -412,7 +412,7 @@ function Code({ file, lang, children }: { file: string; lang: "ts" | "sh"; child
           )}
         </button>
       </div>
-      <pre className="code">
+      <pre className="code" tabIndex={0}>
         <code>{highlight(children)}</code>
       </pre>
     </div>

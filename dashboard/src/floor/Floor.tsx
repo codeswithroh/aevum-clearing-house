@@ -146,6 +146,7 @@ export function Floor() {
 function Header({ cfg, state, connected, tab, setTab }: { cfg: Config; state: State | null; connected: boolean; tab: Tab; setTab: (t: Tab) => void }) {
   return (
     <header className="fl-top">
+      <h1 className="sr-only">Aevum Clearing House: live clearing floor</h1>
       <a className="fl-brand" href="/" title="Overview">
         <Logo size={30} />
         <span>
@@ -243,7 +244,7 @@ function GasCard({ cfg, state }: { cfg: Config; state: State | null }) {
   const blue = mult > 0 ? Math.max(1, Math.round(DOTS / mult)) : 0;
   return (
     <Card className="fl-gas" title="Gas">
-      <div className="fl-dots" aria-label={`${Math.round(mult)} times less gas than paying per call`}>
+      <div className="fl-dots" role="img" aria-label={`${Math.round(mult)} times less gas than paying per call`}>
         {Array.from({ length: DOTS }, (_, i) => (
           <i key={i} className={i < blue ? "on" : ""} style={{ animationDelay: `${(i % 12) * 18 + Math.floor(i / 12) * 24}ms` }} />
         ))}
@@ -450,7 +451,7 @@ function AgentsStrip({ state, history, onOpen }: { state: State | null; history:
         const status = a.sessionFrozen ? "frozen" : a.sessionRevoked ? "revoked" : a.sessionLive ? "live" : "off";
         const used = 25 - units(a.sessionRemaining);
         return (
-          <article
+          <div
             key={a.id}
             className={`fl-agent ${status}`}
             style={{ ["--c" as string]: m.color }}
@@ -493,7 +494,7 @@ function AgentsStrip({ state, history, onOpen }: { state: State | null; history:
                 ))}
               </span>
             </div>
-          </article>
+          </div>
         );
       })}
     </section>
@@ -592,7 +593,8 @@ function Dock({ cfg, state, toast }: { cfg: Config; state: State | null; toast: 
 
   return (
     <>
-      <div className="fl-dock" role="toolbar" aria-label="Owner controls">
+      <aside aria-label="Owner controls">
+      <div className="fl-dock" role="toolbar" aria-label="Owner actions">
         {items.map((it, i) => (
           <span key={it.key} className="fl-dock-slot">
             {(i === 2 || i === 4) && <span className="fl-dock-sep" />}
@@ -611,6 +613,7 @@ function Dock({ cfg, state, toast }: { cfg: Config; state: State | null; toast: 
           ))}
         </div>
       </div>
+      </aside>
       {asking && (
         <div className="fl-modal" role="dialog" aria-label="Owner token" onClick={() => setAsking(null)}>
           <form
