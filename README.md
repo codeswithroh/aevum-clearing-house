@@ -109,10 +109,11 @@ contracts/                 Foundry (Solidity 0.8.24, Shanghai EVM)
   src/AgentIdentityRegistry.sol  minimal ERC-8004 identity registry (ERC-721)
   test/ClearingHouse.t.sol   26 behaviour tests
   test/Guards.t.sol          18 tests: every revert path, the ERC-8004 registry
+  test/Bench.t.sol           settle gas by batch size
   test/Digest.t.sol          EIP-712 digest pinned to the SDK and the live contract
   test/Invariants.t.sol      invariant campaign: conservation, accounting, caps
   test/fork/AevumFork.t.sol  full flow against the real tUSD8 on a fork of Aevum
-packages/ach/              @codeswithroh/ach-sdk: EIP-712 voucher types, ABIs, x402 `ach-deferred` client (26 vitest tests)
+packages/ach/              @codeswithroh/ach-sdk: EIP-712 voucher types, ABIs, x402 `ach-deferred` client, epoch audit + `ach` CLI (36 vitest tests)
 packages/aevum/            chain config + helpers (from the Aevum Starter Kit)
 node/                      clearing node, x402 merchants, demo agent economy, setup
   src/clearing.ts            authorization + epoch settlement
@@ -121,6 +122,7 @@ node/                      clearing node, x402 merchants, demo agent economy, se
   src/server.ts              REST + SSE API, x402 endpoints, serves the dashboard
   src/setup.ts               deploy + register + fund + grant, for fork or testnet
   test/                      26 vitest tests against an in-memory ClearingHouse
+  bench/authorize.ts         authorization throughput benchmark
 mcp/                       @codeswithroh/ach-mcp: MCP server, Claude joins the economy as a scoped buyer
 examples/                  merchant-hono (third-party seller), buyer-script (AchClient)
 docs/PROTOCOL.md           the ach-deferred x402 scheme, as a spec
@@ -242,10 +244,11 @@ Every push runs [CI](.github/workflows/ci.yml): forge build and tests, a gas sna
 |---|---|---|
 | `contracts/test/ClearingHouse.t.sol` | 26 | Netting, cycles, liquidity recycling, caps, delegation, revoke vs kill switch, strikes, withdrawals, ERC-1271 session keys, fees, gas of a full mesh |
 | `contracts/test/Guards.t.sol` | 18 | Every revert path (bad params, wrong callers, depth limit, signed delegation, pause, withdrawals, lifetime cap, fee bounds) and the ERC-8004 registry |
+| `contracts/test/Bench.t.sol` | 1 | Settle gas for batches of 1 to 128 vouchers, first and steady-state epochs (see [Performance](#performance)) |
 | `contracts/test/Digest.t.sol` | 1 | The EIP-712 voucher digest equals the one the SDK computes and the live contract returns |
 | `contracts/test/Invariants.t.sol` | 3 invariants + 1 | 128 runs × 64 random calls each (deposits, vouchers, settlements, withdrawals, revocations, time jumps) |
 | `contracts/test/fork/AevumFork.t.sol` | 1 | Full flow against the real tUSD8 on a fork of Aevum testnet |
-| `packages/ach/test` (vitest) | 26 | Voucher sign/recover, digest fixture from the live contract, JSON and x402 header encoding, `AchClient` payment flow, resync, concurrency, refusals (price ceiling, wrong clearing house, wrong network, approve hook) |
+| `packages/ach/test` (vitest) | 36 | Epoch audit: an honest epoch passes; an inflated amount, a voucher not in calldata, wrong nets, a forged signature, a foreign session key, balances off by 1 unit, a tx on another contract and a wrong reject reason each fail the right check. Voucher sign/recover, digest fixture from the live contract, JSON and x402 header encoding, `AchClient` payment flow, resync, concurrency, refusals (price ceiling, wrong clearing house, wrong network, approve hook) |
 | `node/test` (vitest) | 26 | Every `authorize` rule (signature, unknown session, stale, underpaid, per-request cap, unregistered payee, frozen/revoked/expired, period budget, delegated budgets, solvency with pending income), Σ nets = 0 over a random mesh, cycles net to zero, insolvent payers held for the next epoch, faulty vouchers bisected out of a batch, epoch detail rebuilt from the tx alone, net history, gas floor, book persistence |
 
 **Coverage** (`forge coverage --no-match-path 'test/fork/*' --ir-minimum`):
@@ -260,7 +263,7 @@ Every push runs [CI](.github/workflows/ci.yml): forge build and tests, a gas sna
 ```bash
 pnpm test                                                                   # vitest: SDK + clearing node
 cd contracts
-forge test --no-match-path 'test/fork/*'                                    # 49 forge tests
+forge test --no-match-path 'test/fork/*'                                    # 50 forge tests
 forge test --match-path 'test/fork/*' --fork-url https://rpc-test.qday.info # real tUSD8
 forge snapshot --no-match-path 'test/fork/*' --no-match-test '^invariant_' --check
 node ../tools/check-shanghai.mjs out                                        # no Cancun opcodes
@@ -275,6 +278,51 @@ Invariants, each over 128 runs × 64 random calls:
 Gas: a full mesh of 8 agents (56 vouchers covering 28,000 requests) settles for 3.2M gas (`test_gas_full_mesh_of_8_agents`). The same requests paid one by one would be ~2.4B gas.
 
 Static analysis: Slither 0.11.6 reports 18 results on `contracts/src`, all triaged in [SECURITY.md](SECURITY.md#static-analysis) (false positives or accepted, none needing a code change).
+
+## Verify any epoch yourself
+
+Every settlement can be re-derived without trusting the node. `ach verify-epoch` asks the node only which transaction settled epoch *n*, then reads that transaction, its events and the contract state one block before it from the RPC, and checks ten things:
+
+| Check | How |
+|---|---|
+| Successful `settle()` on the ClearingHouse | `tx.to`, receipt status, block number |
+| `EpochSettled` names this epoch | the contract's own event |
+| Node's vouchers are exactly the calldata | every field and signature, in order |
+| Every cleared voucher is signed by its session key | EIP-712 recovery, ERC-1271 for smart accounts |
+| Every session key belongs to its payer | `sessionOf(key).member` at block − 1 |
+| Amount = cumulative − what had cleared | `cleared(payer, payee)` at block − 1, vs `Cleared` events and the node |
+| Cleared and rejected as the rules say | stale, bad signature, unknown session must be rejected with that reason |
+| Nets match the node and sum to zero | recomputed with the contract's fee split |
+| Gross and net moved match `EpochSettled` | recomputed totals |
+| Balances moved by exactly the nets | `balanceOf` at block − 1 and block, per member |
+
+```bash
+pnpm ach verify-epoch latest          # in this repo
+npx -p @codeswithroh/ach-sdk ach verify-epoch 1007 --rpc https://rpc-test.qday.info   # from npm, once 0.2.0 is published
+```
+
+Exit code 0 means verified, 1 means a check failed (`--json` for machines). The same audit runs in the browser: open any epoch on the [clearing floor](https://aevum-clearing-house.vercel.app/app) and press **Audit this epoch**; viem and the verifier load on that click and talk to the public RPC directly. The code is `auditEpoch` / `checkEpoch` in [`packages/ach/src/verify.ts`](packages/ach/src/verify.ts).
+
+## Performance
+
+**Settle gas by batch size** (`pnpm bench:gas`, `contracts/test/Bench.t.sol`, execution gas, 12 agents). *Cold* is the first time each pair clears (fresh storage slots); *warm* is every epoch after, the steady state of a running economy.
+
+| Vouchers in the batch | Cold gas | Warm gas | Warm gas per voucher |
+|---:|---:|---:|---:|
+| 1 | 219,845 | 37,647 | 37,647 |
+| 2 | 293,345 | 62,552 | 31,276 |
+| 4 | 440,883 | 112,909 | 28,227 |
+| 8 | 738,110 | 215,812 | 26,977 |
+| 16 | 1,254,555 | 418,156 | 26,135 |
+| 32 | 2,071,193 | 826,477 | 25,827 |
+| 64 | 3,778,905 | 1,660,800 | 25,950 |
+| 128 | 7,271,728 | 3,411,987 | 26,656 |
+
+Cost grows with vouchers (one per trading pair), not with requests: a voucher for 1 request and one for 10,000 cost the same. Paying each request on-chain with an EIP-3009 transfer costs about 86,000 gas.
+
+**On the live testnet** (epochs 1069 to 1118, read from `/api/state` on 2026-12-05): 50 settlements of 13 to 15 vouchers used 37.3M gas in total, about 50,000 per voucher including calldata and the 21,000 base cost. They cleared 31,849 paid requests, which one by one would be 2.74B gas: **73× less gas**. Over all 1,118 epochs so far: 701,823 requests settled with 174M gas.
+
+**Node authorization throughput** (`pnpm bench:authorize`, `node/bench/authorize.ts`): the real `ClearingNode.authorize` (EIP-712 recovery, session policy, budgets, solvency, book update) on 3,000 vouchers over an 8-agent full mesh, in process against an in-memory chain. On an Apple M3 with Node 24, single thread: about **430 authorizations per second**, p50 2.2 ms, p99 3 to 8 ms across three runs. Signature recovery is about 1.3 ms of that and is stateless, so it parallelizes across workers or nodes; the book update after it is a few map operations.
 
 ## Deployed on Aevum testnet
 
