@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "pnpm install --frozen-lockfile --filter dashboard",
+  "installCommand": "pnpm install --frozen-lockfile --filter dashboard...",
   "buildCommand": "pnpm --filter dashboard build",
   "outputDirectory": "dashboard/dist",
   "cleanUrls": true,

@@ -1903,3 +1903,123 @@ button.fl-bar:focus-visible span,
     grid-template-columns: 76px minmax(0, 1fr) 72px;
   }
 }
+
+/* ───────────── epoch audit (drawer) ───────────── */
+.fl-audit-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fl-audit-h h4 {
+  margin: 0;
+}
+.fl-audit-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.fl-audit-go:hover:not(:disabled) {
+  background: var(--blue-deep);
+}
+.fl-audit-go:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.fl-audit-go:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+.fl-audit-go:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.fl-audit-go .spin {
+  width: 12px;
+  height: 12px;
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+}
+.fl-audit-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  animation: flIn 0.4s var(--ease) both;
+}
+.fl-audit-v.ok {
+  background: color-mix(in srgb, var(--pos) 14%, transparent);
+  color: color-mix(in srgb, var(--pos) 80%, var(--ink));
+}
+.fl-audit-v.bad {
+  background: color-mix(in srgb, var(--neg) 14%, transparent);
+  color: var(--neg);
+}
+.fl-audit-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.fl-audit-note.bad {
+  color: var(--neg);
+}
+.fl-audit-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.fl-audit-list li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  animation: flIn 0.45s var(--ease) both;
+}
+.fl-audit-list li:first-child {
+  border-top: 0;
+}
+.fl-audit-list i {
+  grid-row: span 2;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+  color: #fff;
+  background: var(--pos);
+}
+.fl-audit-list li.bad i {
+  background: var(--neg);
+}
+.fl-audit-list small {
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fl-audit-list li,
+  .fl-audit-v {
+    animation: none;
+  }
+}

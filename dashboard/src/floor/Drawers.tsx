@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { REASON_TEXT, getJSON, type Config } from "../api";
 import { AGENTS, EXPLORER, fmt, type AgentId } from "../landing/live";
 import { AgentIcon, Arrow, Cross } from "../landing/Icons";
+import { AuditEpoch } from "./Audit";
 
 const units = (s: string | number) => Number(s) / 1e6;
 const META = new Map<string, { name: string; color: string; role: string }>([
@@ -145,6 +146,8 @@ export function EpochDrawer({ epoch, onClose }: { cfg: Config; epoch: number; on
             <Stat k="Gas" v={fmt.compact(Number(d.gasUsed))} />
             <Stat k="vs per call" v={`${mult ? Math.round(mult) : "–"}×`} hi />
           </div>
+
+          <AuditEpoch epoch={epoch} />
 
           <section className="fl-dr-sec">
             <h4>Gross graph vs net graph</h4>

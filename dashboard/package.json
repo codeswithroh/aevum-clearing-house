@@ -10,8 +10,10 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@codeswithroh/ach-sdk": "workspace:*",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "viem": "^2.58.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",
