@@ -18,6 +18,13 @@
 | Gas per epoch (~900 payments, 15 vouchers) | ~750k, **~100× less** than ~86k gas × 900 per-call transfers |
 | Collateral backing it | 6 tUSD8 |
 
+| Live on Aevum testnet, all 1,132 epochs to 2026-12-05 (`/api/state`) | |
+|---|---|
+| Paid agent-to-agent requests cleared | **708,922** |
+| Gross volume / net actually moved | 1,939.26 / 63.71 tUSD8 (**96.7% never moved**) |
+| Aevum transactions | **1,132** settlements (vs 708,922 per request) |
+| Gas, last 50 epochs | **73× less** than per-request transfers ([Performance](#performance)) |
+
 **Live demo:** https://aevum-clearing-house.vercel.app, with the live clearing floor at https://aevum-clearing-house.vercel.app/app (both on Vercel, clearing node on Railway at https://ach-node-production.up.railway.app, settling on the Aevum testnet). The agents trade while someone has the dashboard open (`ECONOMY_MODE=watched`), so the first epoch lands within a minute of opening either page.
 
 Testnet deployment, addresses and transaction links: see [Deployed on Aevum testnet](#deployed-on-aevum-testnet).
@@ -202,6 +209,8 @@ Then ask Claude to "list ACH services and buy Atlas's report". Tools: `ach_list_
 | `CREDIT_MODE` | node | `netting` | `netting` counts pending income toward headroom; `strict` doesn't |
 | `PORT` / `PUBLIC_URL` | node | `8787` | Where the node listens / is reachable (used in 402 quotes) |
 | `ADMIN_TOKEN` | node | empty | If set, owner controls on a public dashboard need it |
+| `MIN_KEEPER_GAS` | node | `0.05` | tQDAY floor: below it the node stops sending `settle` and keeps clearing off-chain |
+| `MAX_VOUCHERS_PER_TX` | node | `200` | Largest batch per `settle` transaction |
 | `AUTOSTART` | node | `1` | Start the agent economy on boot |
 | `ACH_NODE_URL` | mcp | public node; `http://127.0.0.1:8787` in-repo | Node the MCP server talks to |
 | `ACH_SESSION_KEY` / `ACH_PAYER` | mcp, buyer example | in-repo guest agent | Session key that signs and the member that pays |
