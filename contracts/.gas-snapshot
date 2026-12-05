@@ -1,3 +1,4 @@
+BenchTest:test_bench_settle_gas_by_batch_size() (gas: 26675383)
 ClearingHouseTest:test_cumulative_vouchers_clear_only_the_delta() (gas: 913292)
 ClearingHouseTest:test_cycle_clears_with_zero_collateral() (gas: 1195902)
 ClearingHouseTest:test_delegate_by_signature_and_no_replay() (gas: 573916)

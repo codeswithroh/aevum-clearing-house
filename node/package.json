@@ -9,7 +9,8 @@
     "bootstrap": "tsx src/setup.ts",
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bench": "tsx bench/authorize.ts"
   },
   "dependencies": {
     "@codeswithroh/ach-sdk": "workspace:*",

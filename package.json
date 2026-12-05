@@ -20,6 +20,9 @@
     "test": "pnpm -r --if-present test",
     "example:merchant": "pnpm --filter example-merchant-hono start",
     "example:buyer": "pnpm --filter example-buyer-script start",
+    "ach": "pnpm --silent --filter @codeswithroh/ach-sdk cli",
+    "bench:authorize": "pnpm --silent --filter @ach/node bench",
+    "bench:gas": "cd contracts && forge test --match-contract BenchTest -vv | grep BENCH",
     "build:packages": "pnpm --filter @codeswithroh/ach-sdk --filter @codeswithroh/ach-mcp build"
   },
   "pnpm": {
