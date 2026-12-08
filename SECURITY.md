@@ -87,8 +87,9 @@ submission; the items below are documented instead.
    "faulty vouchers".
 4. **Kill switch versus payees.** Vouchers from a frozen key never clear, including ones signed before
    the freeze. That is what a kill switch is for; the loss is bounded by the key's caps and the epoch.
-5. **Per-request ceiling is an average** across the calls in one voucher. The node checks each request
-   exactly; the contract can only see cumulative totals.
+5. **Per-request ceiling is an average** on-chain: the contract only sees cumulative totals since the last
+   clear. The node also caps the calls each voucher adds, so cheap calls cannot bank headroom for one
+   oversized request (fixed Dec 9; before that the node used the same average).
 6. **Batch size.** `settle` is O(vouchers × members touched). The node caps a batch at 200 vouchers
    (about 11M gas) under Aevum's 30M block gas limit.
 7. **Owner key.** The owner can pause settlement (not withdrawals) and set a fee of at most 0.5%. On

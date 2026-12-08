@@ -128,7 +128,7 @@ node/                      clearing node, x402 merchants, demo agent economy, se
   src/demo.ts                owner controls and scripted attacks
   src/server.ts              REST + SSE API, x402 endpoints, serves the dashboard
   src/setup.ts               deploy + register + fund + grant, for fork or testnet
-  test/                      27 vitest tests against an in-memory ClearingHouse
+  test/                      28 vitest tests against an in-memory ClearingHouse
   bench/authorize.ts         authorization throughput benchmark
 mcp/                       @codeswithroh/ach-mcp: MCP server, Claude joins the economy as a scoped buyer
 examples/                  merchant-hono (third-party seller), buyer-script (AchClient)
@@ -258,7 +258,7 @@ Every push runs [CI](.github/workflows/ci.yml): forge build and tests, a gas sna
 | `contracts/test/Invariants.t.sol` | 3 invariants + 1 | 128 runs × 64 random calls each (deposits, vouchers, settlements, withdrawals, revocations, time jumps) |
 | `contracts/test/fork/AevumFork.t.sol` | 1 | Full flow against the real tUSD8 on a fork of Aevum testnet |
 | `packages/ach/test` (vitest) | 36 | Epoch audit: an honest epoch passes; an inflated amount, a voucher not in calldata, wrong nets, a forged signature, a foreign session key, balances off by 1 unit, a tx on another contract and a wrong reject reason each fail the right check. Voucher sign/recover, digest fixture from the live contract, JSON and x402 header encoding, `AchClient` payment flow, resync, concurrency, refusals (price ceiling, wrong clearing house, wrong network, approve hook) |
-| `node/test` (vitest) | 27 | Every `authorize` rule (signature, unknown session, stale, underpaid, per-request cap, unregistered payee, frozen/revoked/expired, period budget, delegated budgets, solvency with pending income), Σ nets = 0 over a random mesh, cycles net to zero, insolvent payers held for the next epoch, faulty vouchers bisected out of a batch, epoch detail rebuilt from the tx alone, net history, gas floor, gas compared over the same epochs, book persistence |
+| `node/test` (vitest) | 28 | Every `authorize` rule (signature, unknown session, stale, underpaid, per-request cap (average and per voucher), unregistered payee, frozen/revoked/expired, period budget, delegated budgets, solvency with pending income), Σ nets = 0 over a random mesh, cycles net to zero, insolvent payers held for the next epoch, faulty vouchers bisected out of a batch, epoch detail rebuilt from the tx alone, net history, gas floor, gas compared over the same epochs, book persistence |
 
 **Coverage** (`forge coverage --no-match-path 'test/fork/*' --ir-minimum`):
 

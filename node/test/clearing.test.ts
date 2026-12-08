@@ -106,6 +106,15 @@ describe("authorize", () => {
     expect(await reason(voucher(a, b, 2_000n, 2n))).toBe("accepted");
   });
 
+  it("does not let cheap calls bank headroom for one oversized request", async () => {
+    const a = chain.agent(1_000_000n, { maxPerCall: 1_000n });
+    const b = chain.agent(0n);
+    await accept(voucher(a, b, 10_000n, 100n)); // 100 calls at 100 each, far under the 1,000 ceiling
+    // one more call worth 50,000: the pair's average (60,000 / 101) is still under 1,000, the request is not
+    expect(await reason(voucher(a, b, 60_000n, 101n))).toBe("per_call_cap");
+    expect(await reason(voucher(a, b, 11_000n, 101n))).toBe("accepted");
+  });
+
   it("refuses payees without an ERC-8004 identity when the session requires one", async () => {
     const a = chain.agent(1_000_000n, { registeredPayeesOnly: true });
     const anon = chain.agent(0n, {}, 0n);

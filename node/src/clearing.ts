@@ -415,8 +415,11 @@ export class ClearingNode {
     if (increment < minIncrement) return { ok: false, reason: "underpaid", detail: `needs ${formatUsd(minIncrement)}` };
     const pairDelta = v.cumulative - cleared.cumulative;
     const pairCalls = v.calls - cleared.calls;
+    const newCalls = v.calls - latest.calls;
     for (const a of chainOfSession) {
-      if (a.maxPerCall !== 0n && pairDelta > a.maxPerCall * pairCalls) {
+      // The contract caps the average price over everything pending in the pair. The node also caps the calls
+      // this voucher adds, so earlier cheap calls cannot be banked as headroom for one oversized request.
+      if (a.maxPerCall !== 0n && (pairDelta > a.maxPerCall * pairCalls || increment > a.maxPerCall * newCalls)) {
         return { ok: false, reason: "per_call_cap", detail: `above ${formatUsd(a.maxPerCall)} per request` };
       }
     }
