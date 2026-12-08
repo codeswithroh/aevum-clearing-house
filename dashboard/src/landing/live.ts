@@ -37,6 +37,8 @@ export interface Totals {
   gross: number;
   net: number;
   gas: number;
+  /** Payments in the epochs `gas` covers. */
+  gasPayments?: number;
   txs: number;
 }
 
@@ -125,6 +127,7 @@ export function useLive(): Live & { listen: (l: Listener) => () => void } {
             gross: units(s.totals.gross),
             net: units(s.totals.netMoved),
             gas: Number(s.totals.gasUsed),
+            gasPayments: Number(s.totals.gasPayments ?? s.totals.payments),
             txs: s.totals.epochs,
           },
           epochs: epochs.length ? epochs : SNAPSHOT.epochs,

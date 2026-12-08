@@ -220,11 +220,11 @@ export function Landing() {
   );
 }
 
-function Stats({ totals, neverMoved, online }: { totals: { payments: number; gross: number; net: number; gas: number; txs: number }; neverMoved: number; online: boolean }) {
+function Stats({ totals, neverMoved, online }: { totals: { payments: number; gross: number; net: number; gas: number; gasPayments?: number; txs: number }; neverMoved: number; online: boolean }) {
   const payments = useCountUp(totals.payments);
   const txs = useCountUp(totals.txs);
   const pct = useCountUp(neverMoved * 100);
-  const perCall = totals.payments * 86_000;
+  const perCall = (totals.gasPayments ?? totals.payments) * 86_000;
   const mult = useCountUp(totals.gas > 0 ? perCall / totals.gas : 0);
   const items = [
     { k: "Payments between agents", v: fmt.int(payments), s: online ? "cleared on the testnet so far" : "recorded on the testnet" },

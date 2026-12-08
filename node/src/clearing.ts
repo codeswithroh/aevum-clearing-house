@@ -136,7 +136,9 @@ export class ClearingNode {
     if (rows.length > 60) rows.shift();
     this.netHistory.set(key, rows);
   }
-  readonly totals = { payments: 0n, gross: 0n, netMoved: 0n, gasUsed: 0n, vouchers: 0n, epochs: 0 };
+  /** gasUsed only covers the epochs whose receipts this node has read; gasPayments counts the payments in
+   *  exactly those epochs, so gas-per-payment comparisons stay like for like. */
+  readonly totals = { payments: 0n, gross: 0n, netMoved: 0n, gasUsed: 0n, gasPayments: 0n, vouchers: 0n, epochs: 0 };
   private settling = false;
   private timer: NodeJS.Timeout | null = null;
   nextEpochAt = Date.now() + settings.epochSeconds * 1000;
@@ -293,6 +295,7 @@ export class ClearingNode {
     });
     this.totals.epochs = (settled as unknown[]).length;
     this.totals.gasUsed = this.epochs.reduce((s, e) => s + e.gasUsed, 0n);
+    this.totals.gasPayments = this.epochs.reduce((s, e) => s + BigInt(e.payments), 0n);
   }
 
   // ───────────────────────────── book arithmetic ─────────────────────────────
@@ -768,6 +771,7 @@ export class ClearingNode {
       this.totals.gross += rec.gross;
       this.totals.netMoved += rec.netMoved;
       this.totals.gasUsed += rec.gasUsed;
+      this.totals.gasPayments += BigInt(rec.payments);
       this.totals.vouchers += BigInt(rec.vouchers);
       this.totals.epochs += 1;
 

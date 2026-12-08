@@ -245,7 +245,8 @@ function NettedCard({ state }: { state: State | null }) {
 }
 
 function GasCard({ cfg, state }: { cfg: Config; state: State | null }) {
-  const payments = Number(state?.totals.payments ?? 0);
+  // Compare gas with the payments of the same epochs (the node knows receipts for recent epochs only).
+  const payments = Number(state?.totals.gasPayments ?? state?.totals.payments ?? 0);
   const gas = Number(state?.totals.gasUsed ?? 0);
   const perCall = payments * Number(cfg.perCallGas);
   const mult = gas > 0 ? perCall / gas : 0;

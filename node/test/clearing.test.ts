@@ -215,6 +215,15 @@ describe("netting", () => {
     expect(chain.members.get(b.member.toLowerCase())!.balance).toBe(5_000n);
   });
 
+  it("counts gas against the payments of the same epochs", async () => {
+    const a = chain.agent(1_000_000n);
+    const b = chain.agent(0n);
+    await accept(voucher(a, b, 2_000n));
+    const rec = await node.settleEpoch();
+    expect(node.totals.gasUsed).toBe(rec!.gasUsed);
+    expect(node.totals.gasPayments).toBe(BigInt(rec!.payments));
+  });
+
   it("does nothing when the book has nothing pending", async () => {
     expect(await node.settleEpoch()).toBeNull();
     expect(chain.submitted).toHaveLength(0);

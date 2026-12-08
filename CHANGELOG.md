@@ -2,6 +2,9 @@
 
 All dates 2026, Aevum Builder Challenge #1 week. Versions of the npm packages are listed where they changed.
 
+## v1.0.1 (Dec 9)
+- The gas cards on the landing page and the floor divided all-time payments by the gas of only the epochs the node had receipts for (the last 50 plus new ones), so they overstated the saving about 10×. The node now reports `totals.gasPayments`, the payments in exactly those epochs, and both cards compare like for like.
+
 ## v1.0.0 (Dec 5)
 
 The submission build.
